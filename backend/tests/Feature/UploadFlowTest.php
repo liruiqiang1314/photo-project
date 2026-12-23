@@ -26,8 +26,7 @@ class UploadFlowTest extends TestCase
         config()->set('app.test_media_root', $dir);
         putenv('MEDIA_ROOT=' . $dir);
         putenv('UPLOAD_TMP=' . storage_path('framework/testing/tmp'));
-        $_ENV['MEDIA_ROOT'] = $dir;
-        $_ENV['UPLOAD_TMP'] = storage_path('framework/testing/tmp');
+        config()->set('photo.chunk_size_mb', 1); // 本测试用 1MB 分片便于构造边界
     }
 
     protected function tearDown(): void
@@ -91,5 +90,38 @@ class UploadFlowTest extends TestCase
         $this->get('/timeline')->assertRedirect('/login');
         $this->postJson('/uploads/init', ['name' => 'x', 'size' => 1, 'sha256' => str_repeat('0', 64)])
             ->assertUnauthorized();
+    }
+
+    public function test_chunk_size_limits_are_enforced(): void
+    {
+        // 会话：2.5MB 文件，chunk_size 1MB → 3 片（1MB, 1MB, 0.5MB）
+        $size = 1024 * 1024 * 2 + 512 * 1024;
+        $sha = str_repeat('c', 64);
+        $res = $this->actingAs($this->admin)->postJson('/uploads/init', [
+            'name' => 'edges.bin', 'size' => $size, 'sha256' => $sha,
+        ]);
+        $sid = $res->json('session_id');
+        $this->assertEquals(3, $res->json('total_chunks'));
+
+        // 正常片：1MB 整（应接受）
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], str_repeat('D', 1024 * 1024))
+            ->assertOk();
+
+        // 超额片：1MB + 1 字节（应 413，且分片文件不留残留）
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/1", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024 + 1], str_repeat('E', 1024 * 1024 + 1))
+            ->assertStatus(413);
+        $this->assertDatabaseMissing('media_chunks', ['upload_session_id' => (int) $sid, 'chunk_index' => 1]);
+
+        // 最后一片：允许小于等于剩余 0.5MB
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/2", [], [], [], ['HTTP_CONTENT_LENGTH' => 512 * 1024], str_repeat('F', 512 * 1024))
+            ->assertOk();
+
+        // 最后一片超额：0.5MB + 1 字节（应 413）
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/2", [], [], [], ['HTTP_CONTENT_LENGTH' => 512 * 1024 + 1], str_repeat('F', 512 * 1024 + 1))
+            ->assertStatus(413);
     }
 }

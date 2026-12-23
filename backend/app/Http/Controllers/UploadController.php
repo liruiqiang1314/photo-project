@@ -26,7 +26,7 @@ class UploadController extends Controller
             'size' => 'required|integer|min:1|max:' . (env('MAX_UPLOAD_GB', 20) * 1024 * 1024 * 1024),
             'sha256' => 'required|string|size:64|regex:/^[a-f0-9]{64}$/',
         ]);
-        $maxSize = (int) env('CHUNK_SIZE_MB', 5) * 1024 * 1024;
+        $maxSize = (int) config('photo.chunk_size_mb', env('CHUNK_SIZE_MB', 5)) * 1024 * 1024;
 
         // sha256 重复检测：已有同名内容直接返回已入库
         $existing = Media::where('sha256', $data['sha256'])->first();
@@ -65,7 +65,7 @@ class UploadController extends Controller
         ]);
     }
 
-    /** 单分片上传：流式追加，不整体读入内存 */
+    /** 单分片上传：流式写入，分片大小严格按会话 chunk_size 校验（最后一片允许剩余量） */
     public function chunk(Request $request, UploadSession $session, int $index)
     {
         abort_unless($session->user_id === $request->user()->id, 403);
@@ -73,16 +73,56 @@ class UploadController extends Controller
         $total = (int) ceil($session->size / $session->chunk_size);
         abort_if($index < 0 || $index >= $total, 400, '分片越界');
 
+        // 分片上限：普通片 = chunk_size；最后一片 = 文件剩余字节数（允许更小，不允许超额）
+        $expected = $index === $total - 1
+            ? $session->size - ($total - 1) * $session->chunk_size
+            : $session->chunk_size;
+        $contentLength = (int) $request->header('Content-Length', 0);
+        abort_if($contentLength > $expected, 413, "分片超额：本片最大 {$expected} 字节");
+
         $dir = env('UPLOAD_TMP', storage_path('app/upload-tmp')) . '/' . $session->id;
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
         $path = $dir . '/' . $index . '.part';
-        // 分片上限 CHUNK_SIZE_MB（默认 5MB），框架已缓冲请求体，整体写入内存可控
-        $content = $request->getContent();
+
+        // 流式写入：每片最多 chunk_size + 4KB 容差后仍超额则中止，防超大请求耗尽内存/磁盘
         $out = fopen($path, $index > 0 && file_exists($path) ? 'ab' : 'wb');
-        $bytes = fwrite($out, $content);
+        $limit = $expected + 4096; // 容差 4KB 用于检测超额
+        $bytes = 0;
+        $overflow = false;
+        $fh = fopen('php://input', 'rb');
+        while (!feof($fh)) {
+            $data = fread($fh, 1024 * 1024);
+            if ($data === '' || $data === false) {
+                break;
+            }
+            if ($bytes + strlen($data) > $limit) {
+                $overflow = true;
+                break;
+            }
+            // 短写处理：循环写满本次读入的数据，失败则中止
+            $remaining = strlen($data);
+            $offset = 0;
+            while ($remaining > 0) {
+                $w = fwrite($out, substr($data, $offset, $remaining));
+                if ($w === false) {
+                    fclose($out);
+                    fclose($fh);
+                    abort(500, '磁盘写入失败');
+                }
+                $offset += $w;
+                $remaining -= $w;
+            }
+            $bytes += strlen($data);
+        }
+        fclose($fh);
         fclose($out);
+
+        if ($overflow || $bytes > $expected) {
+            @unlink($path);
+            abort(413, "分片超额：本片最大 {$expected} 字节");
+        }
 
         MediaChunk::updateOrCreate(
             ['upload_session_id' => $session->id, 'chunk_index' => $index],
