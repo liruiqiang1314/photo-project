@@ -124,4 +124,35 @@ class UploadFlowTest extends TestCase
             ->call('PUT', "/uploads/{$sid}/chunk/2", [], [], [], ['HTTP_CONTENT_LENGTH' => 512 * 1024 + 1], str_repeat('F', 512 * 1024 + 1))
             ->assertStatus(413);
     }
+
+    public function test_retry_same_chunk_overwrites_not_appends(): void
+    {
+        // 断点重试语义：同一 index 重复上传必须覆盖而非追加，否则最终 sha256 必然失败
+        $size = 1024 * 1024 * 2; // 2MB，1MB 分片 → 2 片
+        $c0 = str_repeat('A', 1024 * 1024);
+        $c1 = str_repeat('B', 1024 * 1024);
+        $sha = hash('sha256', $c0 . $c1); // 真实内容哈希，服务端 complete 会复核
+        $sid = $this->actingAs($this->admin)->postJson('/uploads/init', [
+            'name' => 'retry.bin', 'size' => $size, 'sha256' => $sha,
+        ])->json('session_id');
+
+        // 首传分片 0，随后模拟网络抖动重试同一 index（再传 2 次）
+        foreach ([1, 2, 3] as $attempt) {
+            $this->actingAs($this->admin)
+                ->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c0)
+                ->assertOk();
+        }
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/1", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c1)
+            ->assertOk();
+
+        // complete 应成功（若 chunk0 被追加 3 次，拼装文件将超源大小并 sha_mismatch）
+        $this->actingAs($this->admin)->postJson("/uploads/{$sid}/complete")
+            ->assertOk()->assertJson(['ok' => true]);
+
+        // 服务端文件字节数 == 宣称大小 == 2MB（追加的话会是 4MB）
+        $media = \App\Models\Media::where('sha256', $sha)->first();
+        $this->assertNotNull($media);
+        $this->assertEquals($size, filesize(rtrim(config('photo.media_root'), '/') . '/' . $media->original_path));
+    }
 }

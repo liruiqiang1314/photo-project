@@ -80,49 +80,31 @@ class UploadController extends Controller
         $contentLength = (int) $request->header('Content-Length', 0);
         abort_if($contentLength > $expected, 413, "分片超额：本片最大 {$expected} 字节");
 
-        $dir = env('UPLOAD_TMP', storage_path('app/upload-tmp')) . '/' . $session->id;
+        $dir = config('photo.upload_tmp') . '/' . $session->id;
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
         $path = $dir . '/' . $index . '.part';
 
-        // 流式写入：每片最多 chunk_size + 4KB 容差后仍超额则中止，防超大请求耗尽内存/磁盘
-        $out = fopen($path, $index > 0 && file_exists($path) ? 'ab' : 'wb');
-        $limit = $expected + 4096; // 容差 4KB 用于检测超额
-        $bytes = 0;
-        $overflow = false;
-        $fh = fopen('php://input', 'rb');
-        while (!feof($fh)) {
-            $data = fread($fh, 1024 * 1024);
-            if ($data === '' || $data === false) {
-                break;
-            }
-            if ($bytes + strlen($data) > $limit) {
-                $overflow = true;
-                break;
-            }
-            // 短写处理：循环写满本次读入的数据，失败则中止
-            $remaining = strlen($data);
-            $offset = 0;
-            while ($remaining > 0) {
-                $w = fwrite($out, substr($data, $offset, $remaining));
-                if ($w === false) {
-                    fclose($out);
-                    fclose($fh);
-                    abort(500, '磁盘写入失败');
-                }
-                $offset += $w;
-                $remaining -= $w;
-            }
-            $bytes += strlen($data);
-        }
-        fclose($fh);
-        fclose($out);
-
-        if ($overflow || $bytes > $expected) {
-            @unlink($path);
+        // 上方 Content-Length 前置校验已保证单分片 <= chunk_size，此处内存占用有界
+        $content = $request->getContent();
+        if (strlen($content) > $expected) {
             abort(413, "分片超额：本片最大 {$expected} 字节");
         }
+
+        // 覆盖写入（wb）：同一分片重试时重写而非追加，避免重试后内容翻倍导致最终 sha256 校验失败
+        $out = fopen($path, 'wb');
+        $bytes = strlen($content);
+        $offset = 0; // 短写处理：循环写满，失败则中止
+        while ($offset < $bytes) {
+            $w = fwrite($out, substr($content, $offset));
+            if ($w === false || $w === 0) {
+                fclose($out);
+                abort(500, '磁盘写入失败');
+            }
+            $offset += $w;
+        }
+        fclose($out);
 
         MediaChunk::updateOrCreate(
             ['upload_session_id' => $session->id, 'chunk_index' => $index],
@@ -145,7 +127,7 @@ class UploadController extends Controller
             return response()->json(['ok' => false, 'error' => 'missing_chunks', 'received' => $received], 409);
         }
 
-        $mediaRoot = rtrim(env('MEDIA_ROOT', '/data/media'), '/');
+        $mediaRoot = rtrim(config('photo.media_root'), '/');
         $ext = strtolower(pathinfo($session->name, PATHINFO_EXTENSION)) ?: 'bin';
         $rel = 'originals/' . date('Y') . '/' . date('m') . '/' . $session->sha256 . '.' . $ext; // 原文件：日期+sha256
         $abs = $mediaRoot . '/' . $rel;
@@ -155,7 +137,7 @@ class UploadController extends Controller
         // 流式拼装（1MB 缓冲）
         if (!file_exists($abs)) {
             $out = fopen($abs, 'wb');
-            $dir = env('UPLOAD_TMP', storage_path('app/upload-tmp')) . '/' . $session->id;
+            $dir = config('photo.upload_tmp') . '/' . $session->id;
             for ($i = 0; $i < $total; $i++) {
                 $in = fopen($dir . '/' . $i . '.part', 'rb');
                 while (!feof($in)) {
@@ -192,9 +174,9 @@ class UploadController extends Controller
 
         // 清理分片
         foreach ($received as $i) {
-            @unlink(env('UPLOAD_TMP', storage_path('app/upload-tmp')) . '/' . $session->id . '/' . $i . '.part');
+            @unlink(config('photo.upload_tmp') . '/' . $session->id . '/' . $i . '.part');
         }
-        @rmdir(env('UPLOAD_TMP', storage_path('app/upload-tmp')) . '/' . $session->id);
+        @rmdir(config('photo.upload_tmp') . '/' . $session->id);
 
         return response()->json(['ok' => true, 'media_id' => $media->id, 'type' => $type]);
     }
