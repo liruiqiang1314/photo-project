@@ -19,7 +19,7 @@
 </header>
 
 <div class="container">
-  <div class="proto-note">🟡 原型说明：批量上传队列。手机公网上传弱网常见，需展示"已上传/总大小/耗时/失败重传"。视频文件在上传完成后会进入<b>全时段抽帧</b>处理（见任务页）。</div>
+  <div class="proto-note">🟡 原型说明：批量上传队列。手机公网上传弱网常见，需展示"已上传/总大小/耗时/失败重传"。视频文件在上传完成后会进入<b>自适应抽帧（5–10s + 场景变化补帧）</b>处理（见任务页）。</div>
 
   <div class="card">
     <div class="row spread" style="margin-bottom:12px;">
@@ -95,7 +95,7 @@
       <tr><td>并发</td><td>手机浏览器同源直传，同仓库内 2 个文件并发，其余排队</td></tr>
       <tr><td>大文件</td><td>≥ 50MB 分片上传，断点续传（弱网友好）</td></tr>
       <tr><td>时间来源</td><td>照片取 EXIF DateTimeOriginal；视频取录制元数据，缺失时用文件修改时间</td></tr>
-      <tr><td>入库时机</td><td>文件落盘 → 写 media 记录 → 派发缩略图/抽帧/识脸后台任务，前台立即可见</td></tr>
+      <tr><td>入库时机</td><td>文件落盘 → 写 media 记录 → 派发缩略图/自适应抽帧/识脸后台任务，前台立即可见</td></tr>
     </table>
   </div>
 </div>

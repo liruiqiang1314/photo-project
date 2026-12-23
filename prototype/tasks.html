@@ -36,7 +36,7 @@
       <table>
         <tr><th>#</th><th>阶段</th><th>执行者</th></tr>
         <tr><td>1</td><td>生成缩略图 / 视频封面</td><td>PHP (GD / ffmpeg)</td></tr>
-        <tr><td>2</td><td>视频全时段抽帧（2s/帧）</td><td>Python Worker (ffmpeg)</td></tr>
+        <tr><td>2</td><td>视频自适应抽帧（5–10s 基础间隔 + 场景变化补帧，可高精度重分析）</td><td>Python Worker (ffmpeg)</td></tr>
         <tr><td>3</td><td>人脸检测 + 特征提取（照片和视频帧）</td><td>Python Worker (InsightFace)</td></tr>
         <tr><td>4</td><td>人脸聚类 → 关联人物</td><td>Python Worker</td></tr>
       </table>
@@ -49,7 +49,7 @@
       <div class="qthumb g10"></div>
       <div class="qinfo">
         <div class="name">VID_20261224_152512.mp4 · 抽帧 + 人脸识别</div>
-        <div class="sub">04:12 视频 → 126 帧 · 已识别 98/126 帧 · 特征提取约 0.8s/帧</div>
+        <div class="sub">04:12 视频 → 自适应 32 帧（稳定时段拉长间隔，动静大时加密）· 已识别 25/32 帧 · 特征提取约 0.8s/帧</div>
         <div class="row"><div class="bar"><i style="width:78%"></i></div><span class="muted" style="white-space:nowrap;">78%</span><span class="badge info">抽帧识脸中</span></div>
       </div>
     </div>
@@ -60,7 +60,7 @@
     <table>
       <tr><th>文件</th><th>任务</th><th>预估</th></tr>
       <tr><td>IMG_20261224_151209.heic → JPEG 预览</td><td>转码 + 缩略图 + 识脸</td><td>~4s</td></tr>
-      <tr><td>VID_20261224_101530.mp4（08:47）</td><td>封面 + 抽帧 266 帧 + 识脸</td><td>~4 分钟</td></tr>
+      <tr><td>VID_20261224_101530.mp4（08:47）</td><td>封面 + 自适应抽帧约 60–100 帧 + 识脸</td><td>~1.5 分钟</td></tr>
       <tr><td>IMG_20261224_090014.jpg</td><td>缩略图 + 识脸</td><td>~2s</td></tr>
       <tr><td>… 另 4 个任务</td><td></td><td></td></tr>
     </table>
@@ -70,7 +70,7 @@
     <h2>已完成（最近）</h2>
     <table>
       <tr><th>文件</th><th>结果</th><th>耗时</th><th>状态</th></tr>
-      <tr><td>VID_20261224_143011.mp4（02:14）</td><td>64 帧 · 识出 2 人</td><td>1 分 52 秒</td><td><span class="badge ok">完成</span></td></tr>
+      <tr><td>VID_20261224_143011.mp4（02:14）</td><td>21 帧（含 2 次场景补帧）· 识出 2 人</td><td>38 秒</td><td><span class="badge ok">完成</span></td></tr>
       <tr><td>IMG_20261224_143022.jpg</td><td>识出 2 张人脸</td><td>1.9 秒</td><td><span class="badge ok">完成</span></td></tr>
       <tr><td>IMG_20261223_201133.jpg</td><td>未检出人脸（风景照）</td><td>1.4 秒</td><td><span class="badge ok">完成</span></td></tr>
       <tr><td>VID_20261222_183045.mp4</td><td>抽帧失败：文件损坏</td><td>—</td><td><span class="badge err">失败 · 可重试</span></td></tr>

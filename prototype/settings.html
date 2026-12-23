@@ -34,9 +34,14 @@
   <div class="card">
     <h2>处理设置</h2>
     <div class="field">
-      <label>视频抽帧间隔</label>
-      <select><option>1 秒/帧（更准，处理量翻倍）</option><option selected>2 秒/帧（推荐）</option><option>3 秒/帧（更快）</option></select>
+      <label>视频抽帧策略（2核4G 推荐：自适应省算力，人物不遗漏）</label>
+      <select>
+        <option selected>自适应 5–10 秒（推荐：画面稳定拉长间隔，动静大时加密，场景变化自动补帧）</option>
+        <option>固定 5 秒/帧（更密）</option>
+        <option>固定 10 秒/帧（更快，可能漏短暂入镜）</option>
+      </select>
     </div>
+    <p class="muted" style="margin:6px 0 14px;">💡 自适应模式：检测到场景变化/新人入镜自动补帧；关键片段可事后触发高精度重分析（更密间隔重跑该片段）。</p>
     <div class="field">
       <label>人脸聚类阈值（越小越容易合并为同一人，误合风险高）</label>
       <select><option>0.60（宽松）</option><option selected>0.68（推荐）</option><option>0.75（严格）</option></select>

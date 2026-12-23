@@ -39,7 +39,7 @@ flowchart TB
             DB[("MySQL 8<br>元数据 + 任务表")]
         end
         subgraph AI["AI Worker 容器（单进程串行）"]
-            W["Python Worker<br>· ffmpeg 全时段抽帧(2s/帧)<br>· InsightFace 人脸检测+特征<br>· 人脸聚类"]
+            W["Python Worker<br>· ffmpeg 自适应抽帧(5–10s + 场景变化补帧)<br>· InsightFace 人脸检测+特征<br>· 人脸聚类"]
         end
         VOL[("共享数据卷")]
         subgraph 存储["数据卷布局（原/派生分离）"]
@@ -85,7 +85,7 @@ sequenceDiagram
         W->>DB: 认领下一个 pending 任务（加锁）
         W->>FS: 读原文件
         alt 视频
-            W->>FS: ffmpeg 全时段抽帧 2s/帧 → derived/frames/...
+            W->>FS: ffmpeg 自适应抽帧 5–10s + 场景变化补帧 → derived/frames/
             W->>W: 每帧人脸检测 + 特征提取
             W->>DB: 写 video_frames + 每帧人脸→persons 关联
         else 照片
@@ -105,7 +105,7 @@ sequenceDiagram
 erDiagram
     users ||--o{ media : uploads
     media ||--o{ faces : "含 0..N 张人脸"
-    media ||--o{ video_frames : "视频全时段抽帧"
+    media ||--o{ video_frames : "视频自适应抽帧"
     video_frames ||--o{ faces : "帧内人脸"
     faces }o--o{ persons : person_face
     media ||--o{ tasks : spawns
@@ -127,6 +127,7 @@ erDiagram
         bigint media_id FK
         int frame_index
         int seconds "自视频开头秒数"
+        string source "base|scene_change|reanalysis"
         string thumb_path "derived/frames/.."
     }
     faces {
@@ -166,7 +167,7 @@ flowchart LR
     end
     subgraph M2["Python AI Worker 容器"]
         B1[任务轮询与认领]
-        B2[ffmpeg 全时段抽帧]
+        B2[ffmpeg 自适应抽帧 5–10s + 场景变化补帧]
         B3[InsightFace 检测+特征]
         B4[聚类匹配人物]
         B5[结果写回]
@@ -201,7 +202,7 @@ flowchart LR
       <tr><td><code>GET /api/people</code> / <code>PATCH /api/people/{id}</code></td><td>人物列表 / 命名·合并</td><td>未命名人物 name=null</td></tr>
       <tr><td><code>GET /api/people/{id}/media</code></td><td>某人物的媒体</td><td>照片 + 该人出现过的视频</td></tr>
       <tr><td><code>GET /api/tasks?status=…</code></td><td>任务状态（任务页）</td><td>只读；重试走 POST /api/tasks/{id}/retry</td></tr>
-      <tr><td><code>GET /api/settings</code> / <code>PUT /api/settings</code></td><td>设置</td><td>抽帧间隔 / 阈值 / 并发(锁1) </td></tr>
+      <tr><td><code>GET /api/settings</code> / <code>PUT /api/settings</code></td><td>设置</td><td>抽帧策略(自适应5–10s+补帧) / 阈值 / 并发(锁1) </td></tr>
       <tr><td><code>GET /media-file/{id}</code> · <code>GET /thumb/{id}</code></td><td>原文件流 / 缩略图</td><td>nginx 直接 X-Accel 静态服务，不占 PHP</td></tr>
     </table>
     <p class="muted" style="margin-top:8px;">认证：Session + CSRF（同域页面直用），API 全部要求登录。</p>

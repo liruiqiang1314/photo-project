@@ -19,7 +19,7 @@
 </header>
 
 <div class="container">
-  <div class="proto-note">🟡 原型说明：媒体详情页。本例为<b>视频</b>，展示"全时段抽帧 → 每帧关联出现人物 → 汇总到视频"的规则。点此查看<a href="timeline.html">返回时间线</a>。</div>
+  <div class="proto-note">🟡 原型说明：媒体详情页。本例为<b>视频</b>，展示"自适应抽帧 → 每帧关联出现人物 → 汇总到视频"的规则。点此查看<a href="timeline.html">返回时间线</a>。</div>
 
   <div class="card">
     <!-- 播放器占位 -->
@@ -29,7 +29,7 @@
     <div class="row spread" style="margin-top:12px;">
       <div>
         <div style="font-weight:700;">VID_20261224_152512.mp4</div>
-        <div class="muted">2026-12-24 15:25 · 04:12 · 286 MB · 1920×1080</div>
+        <div class="muted">2026-12-24 15:25 · 04:12 · 286 MB · 1920×1080 · 自适应抽帧 32 帧</div>
       </div>
       <div class="row" style="gap:8px;">
         <button class="btn secondary" style="padding:6px 14px;">⬇ 下载原片</button>
@@ -39,8 +39,8 @@
   </div>
 
   <div class="card">
-    <h2>出现人物（按全时段抽帧汇总）</h2>
-    <p class="muted" style="margin-bottom:10px;">规则：视频按 2 秒间隔全时段抽帧 → 逐帧人脸识别 → 每一帧识别到的人物都关联到该视频。</p>
+    <h2>出现人物（按自适应抽帧汇总）</h2>
+    <p class="muted" style="margin-bottom:10px;">规则：视频按 <b>5–10 秒自适应间隔</b>抽帧，检测到场景变化/新人入镜时自动补帧，并可对关键片段触发高精度重分析 → 逐帧人脸识别 → 每一帧识别到的人物都关联到该视频。</p>
     <div class="row" style="gap:14px;">
       <a href="people.html" style="text-align:center;">
         <div class="avatar sm g5">我</div><div class="muted" style="font-size:11px; margin-top:4px;">我<br><span style="color:var(--ok)">出现在 96 帧</span></div>
@@ -51,23 +51,23 @@
       <a href="people.html" style="text-align:center;">
         <div class="avatar sm g6">👶</div><div class="muted" style="font-size:11px; margin-top:4px;">宝宝<br><span style="color:var(--ok)">出现在 41 帧</span></div>
       </a>
-      <span class="badge" style="align-self:center;">共 3 人 · 225 帧有人脸 / 126 帧总数（单人可多帧）</span>
+      <span class="badge" style="align-self:center;">共 3 人 · 有人脸帧 28 / 总帧数 32（5–10s 间隔 + 场景变化补帧）</span>
     </div>
   </div>
 
   <div class="card">
-    <h2>抽帧时间轴 <span class="badge info">2s/帧</span></h2>
+    <h2>抽帧时间轴 <span class="badge info">5–10s 自适应</span></h2>
     <div class="frame-strip">
       <div class="frame"><div class="fh g8"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:00 🙂🙂</span></div><div class="ft">第 1 帧</div></div>
-      <div class="frame"><div class="fh g10"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:02 🙂</span></div><div class="ft">第 2 帧</div></div>
-      <div class="frame"><div class="fh g1"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:04 🙂🙂👶</span></div><div class="ft">第 3 帧</div></div>
-      <div class="frame"><div class="fh g6"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:06 👶</span></div><div class="ft">第 4 帧</div></div>
-      <div class="frame"><div class="fh g4"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:08 —</span></div><div class="ft">第 5 帧 · 无人脸</div></div>
-      <div class="frame"><div class="fh g3"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:10 🙂👩</span></div><div class="ft">第 6 帧</div></div>
-      <div class="frame"><div class="fh g7"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:12 👩</span></div><div class="ft">第 7 帧</div></div>
-      <div class="frame"><div class="fh g5"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:14 🙂</span></div><div class="ft">第 8 帧</div></div>
+      <div class="frame"><div class="fh g10"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:08 🙂</span></div><div class="ft">第 2 帧</div></div>
+      <div class="frame"><div class="fh g1"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:16 🙂🙂👶</span></div><div class="ft">第 3 帧 · 新人入镜→补帧</div></div>
+      <div class="frame"><div class="fh g6"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:18 👶</span></div><div class="ft">第 4 帧 · 场景变化→补帧</div></div>
+      <div class="frame"><div class="fh g4"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:26 —</span></div><div class="ft">第 5 帧 · 无人脸</div></div>
+      <div class="frame"><div class="fh g3"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:35 🙂👩</span></div><div class="ft">第 6 帧</div></div>
+      <div class="frame"><div class="fh g7"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:44 👩</span></div><div class="ft">第 7 帧</div></div>
+      <div class="frame"><div class="fh g5"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:52 🙂</span></div><div class="ft">第 8 帧</div></div>
     </div>
-    <p class="muted">拖动查看全部 126 帧 · 点击任一帧可放大并校正人物标注（后续版本）</p>
+    <p class="muted">拖动查看全部 32 帧 · 画面稳定时段自动拉长间隔（最 10s），动静大时加密（最短 5s）；检测到场景变化自动补帧，关键片段可触发高精度重分析（后续版本支持点击帧校正人物标注）</p>
   </div>
 
   <div class="cols two">

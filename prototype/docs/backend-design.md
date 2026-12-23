@@ -21,7 +21,7 @@ flowchart TB
             DB[("MySQL 8<br>元数据 + 任务表")]
         end
         subgraph AI["AI Worker 容器（单进程串行）"]
-            W["Python Worker<br>ffmpeg 抽帧(2s/帧) · InsightFace 人脸 · 聚类"]
+            W["Python Worker<br>ffmpeg 自适应抽帧(5–10s + 场景变化补帧) · InsightFace 人脸 · 聚类"]
         end
         O[("data/originals/YYYY/MM/ 原文件 · 只写一次")]
         D[("data/derived/{thumbs,covers,frames} 派生文件 · 可重建")]
@@ -62,7 +62,7 @@ sequenceDiagram
         W->>DB: 认领 pending 任务（加锁）
         W->>FS: 读原文件
         alt 视频
-            W->>FS: ffmpeg 全时段抽帧 2s/帧 → derived/frames/
+            W->>FS: ffmpeg 自适应抽帧 5–10s + 场景变化补帧 → derived/frames/
             W->>DB: 写 video_frames + 每帧人脸关联 persons
         else 照片
             W->>W: 人脸检测 + 特征提取
@@ -72,7 +72,7 @@ sequenceDiagram
     end
 ```
 
-**视频人物规则**：视频按 2 秒间隔全时段抽帧，逐帧人脸识别；**每一帧识别到的人物都关联到该视频**（及该帧）。用户在人物页能看到"某人出现过的所有视频"，详情页可见抽帧时间轴与逐帧标注。
+**视频人物规则**：视频按 **5–10 秒自适应间隔**抽帧（画面稳定时段自动拉长间隔，动静大时加密；**检测到场景变化/新人入镜时自动补帧**），逐帧人脸识别；**每一帧识别到的人物都关联到该视频**（及该帧）。关键片段可事后**触发高精度重分析**（对该片段用更密间隔重跑识别，结果并入帧表，帧带 `source` 标记：base / scene_change / reanalysis）。用户在人物页能看到"某人出现过的所有视频"，详情页可见抽帧时间轴与逐帧标注。
 
 ## 3. 核心数据模型（ER）
 
@@ -80,7 +80,7 @@ sequenceDiagram
 erDiagram
     users ||--o{ media : uploads
     media ||--o{ faces : has
-    media ||--o{ video_frames : "全时段抽帧"
+    media ||--o{ video_frames : "视频自适应抽帧"
     video_frames ||--o{ faces : "帧内人脸"
     faces }o--o{ persons : person_face
     media ||--o{ tasks : spawns
@@ -101,6 +101,7 @@ erDiagram
         bigint media_id FK
         int frame_index
         int seconds
+        string source "base|scene_change|reanalysis"
         string thumb_path
     }
     faces {
@@ -129,7 +130,7 @@ erDiagram
 | 模块 | 职责 | 明确不做 |
 |---|---|---|
 | Laravel（PHP 容器） | 路由/页面、上传与分片、缩略图封面(GD/ffmpeg读信息)、元数据 API、任务派发与重试 | ❌ 跑 AI 模型；❌ 响应式转码 |
-| Python AI Worker（容器） | 任务认领、ffmpeg 全时段抽帧、InsightFace 检测/特征、聚类、结果写回 | ❌ 直接响应 HTTP；❌ 并发>1 |
+| Python AI Worker（容器） | 任务认领、ffmpeg 自适应抽帧(5–10s+补帧)、InsightFace 检测/特征、聚类、结果写回 | ❌ 直接响应 HTTP；❌ 并发>1 |
 | MySQL | 元数据 + tasks 表（两容器唯一契约点） | ❌ 存文件本身 |
 | 数据卷 | originals / derived 分离 | — |
 
@@ -146,7 +147,7 @@ erDiagram
 | `GET /api/people` / `PATCH /api/people/{id}` | 人物列表/命名·合并 | name=NULL 为未命名 |
 | `GET /api/people/{id}/media` | 某人物的媒体 | 照片 + 出现的视频 |
 | `GET /api/tasks?status=…` | 任务状态 | 重试: `POST /api/tasks/{id}/retry` |
-| `GET|PUT /api/settings` | 设置 | 抽帧间隔/聚类阈值/并发(锁1) |
+| `GET|PUT /api/settings` | 设置 | 抽帧策略(自适应5–10s)/聚类阈值/并发(锁1) |
 | `GET /media-file/{id}` `GET /thumb/{id}` | 原文件/缩略图流 | nginx X-Accel 静态服务 |
 
 认证：Session + CSRF（同域），所有 API 需登录。手机公网访问需 HTTPS + 登录限流。
@@ -156,6 +157,6 @@ erDiagram
 | 项 | 预估 |
 |---|---|
 | 存量回溯（~8,400 文件 / 10GB） | 无 GPU 约 1–2s/张 + 视频抽帧，总计 3–6 小时，一次性过夜任务 |
-| 视频抽帧 | 2s/帧；10 分钟视频 ≈ 300 帧 ≈ 4–8 分钟处理 |
+| 视频抽帧 | 自适应 5–10s/帧 + 场景变化补帧；10 分钟视频 ≈ 60–120 帧 ≈ 1–3 分钟处理（约为固定 2s/帧方案的 1/4 耗时） |
 | 内存 | MySQL ~400M + PHP ~100M + Worker 峰值 ~1.5G，留有余量 |
 | 浏览体验 | 时间线/网格全部走缩略图，原图/nginx 直出 |
