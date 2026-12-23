@@ -9,7 +9,7 @@
 <body>
 <header class="topbar"><span class="logo">📷 photo-project · 原型评审</span></header>
 <div class="container">
-  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。<b>入口 index.html 现默认跳转高质感 3D 图书馆（本地 GLB 资产 + PBR，可离线）</b>；时间线仍是<b>后台管理入口</b>。<br>📌 <b>3D 动线</b>：<a href="library-3d-premium.html">💎 高质感版（GLB+纹理+阴影）</a> · <a href="library-3d.html">⚡ 轻量版（程序化）</a> · <a href="library-exterior.html">📱 2D 版（CSS 对照）</a>，动线均为：外景大门→大厅纵深→书架近景→翻书(备注面板)。</div>
+  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。<b>入口 index.html 现默认跳转全景漫游版 library-vr.html</b>（沉浸式环视，对齐 vrar.bookan 体验）；时间线仍是<b>后台管理入口</b>。<br>📌 <b>动线</b>：<a href="library-vr.html">🌐 全景漫游（默认）</a> · <a href="library-3d-premium.html">💎 高质感3D</a> · <a href="library-3d.html">⚡ 轻量3D</a> · <a href="library-exterior.html">📱 2D版</a>，动线均为：外景大门→大厅纵深→书架近景→翻书(备注面板)。</div>
 
   <div class="cols two">
     <div class="card">
@@ -18,7 +18,8 @@
         <tr><th>页面</th><th>展示重点</th></tr>
         <tr><td><a href="login.html">登录页</a></td><td>唯一账号、HTTPS/限流约定</td></tr>
         <tr><td><a href="timeline.html">时间线相册</a> ⭐后台管理入口</td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
-        <tr><td><a href="library-3d-premium.html">💎 高质感 3D 图书馆（默认入口）</a></td><td>本地 GLB 模型(31KB) + PBR 纹理(236KB) + 阴影/雾/吊灯/ACES 色调映射；Raycaster 点击、相机飞行、真 3D 翻书、备注面板；移动端降级 + 轻量/2D fallback</td></tr>
+        <tr><td><a href="library-vr.html">🌐 全景漫游 VR（默认入口）</a></td><td>等距柱状全景贴球内壁、拖动环视+惯性+滚轮/双指缩放、视角限制、热点图标跳转（淡入淡出）、加载进度/帮助/WebGL 提示、真3D翻书+备注面板；全景图为本地 CC0 占位可替换</td></tr>
+        <tr><td><a href="library-3d-premium.html">💎 高质感 3D 图书馆</a></td><td>本地 GLB 模型(31KB) + PBR 纹理(236KB) + 阴影/雾/吊灯/ACES 色调映射；Raycaster 点击、相机飞行、真 3D 翻书、备注面板；移动端降级</td></tr>
         <tr><td><a href="library-3d.html">⚡ 轻量程序化 3D</a></td><td>同动线纯代码几何；加载失败或低配设备备用</td></tr>
         <tr><td><a href="library-exterior.html">2D 图书馆动线（CSS 对照版）</a></td><td>外景大门 → 大厅纵深多排书架 → 书架近景 → 翻书；CSS 透视构图</td></tr>
         <tr><td><a href="book-reader.html">翻书阅读 + 照片备注面板</a></td><td>封面/左右页/页码/上一页下一页、CSS 3D 翻页动效、拖拽翻页提示、视频▶角标、点照片开备注面板</td></tr>

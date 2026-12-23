@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>photo-project · 原型入口</title>
 <link rel="stylesheet" href="assets/style.css">
-<meta http-equiv="refresh" content="2.5;url=library-3d-premium.html">
+<meta http-equiv="refresh" content="2.5;url=library-vr.html">
 </head>
 <body>
 <header class="topbar">
@@ -16,16 +16,18 @@
   <div class="card" style="text-align:center;">
     <div style="font-size:46px;">🏛️</div>
     <h2 style="margin:8px 0 4px;">正在走进照片图书馆…</h2>
-    <p class="muted">2.5 秒后自动进入<b>高质感 3D 图书馆</b>（本地 GLB 资产 + PBR 材质，完全离线可跑）</p>
-    <a class="btn block" href="library-3d-premium.html" style="margin-top:14px;">💎 立即进入高质感 3D 图书馆</a>
-    <a class="btn secondary block" href="library-3d.html" style="margin-top:8px;">⚡ 轻量程序化 3D 版（更小更快）</a>
+    <p class="muted">2.5 秒后自动进入<b>全景漫游版</b>（沉浸式环视，对齐 vrar.bookan 体验）</p>
+    <a class="btn block" href="library-vr.html" style="margin-top:14px;">🌐 立即进入全景漫游（推荐）</a>
+    <a class="btn secondary block" href="library-3d-premium.html" style="margin-top:8px;">💎 高质感 3D 版（GLB+PBR 备用）</a>
+    <a class="btn secondary block" href="library-3d.html" style="margin-top:8px;">⚡ 轻量程序化 3D 版</a>
     <a class="btn secondary block" href="library-exterior.html" style="margin-top:8px;">📱 2D 简化版（无 WebGL 设备）</a>
   </div>
 
   <div class="card">
     <h2>空间动线（全部可点击演示）</h2>
     <table>
-      <tr><th>1️⃣</th><td><a href="library-3d-premium.html" style="color:var(--brand2);">高质感 3D 动线（GLB+PBR）</a></td><td>外景→大厅→书架→翻书；本地 GLB 模型、木纹/石材纹理、阴影、吊灯、ACES 色调映射</td></tr>
+      <tr><th>1️⃣</th><td><a href="library-vr.html" style="color:var(--brand2);">全景漫游（默认）</a></td><td>等距柱状全景贴球内壁、拖动环视+惯性+缩放、热点跳转、翻书阅读；外景/大厅/书架三套场景</td></tr>
+      <tr><th>💎</th><td><a href="library-3d-premium.html" style="color:var(--brand2);">高质感 3D 动线（GLB+PBR）</a></td><td>外景→大厅→书架→翻书；本地 GLB 模型、木纹/石材纹理、阴影、吊灯、ACES 色调映射</td></tr>
       <tr><th>⚡</th><td><a href="library-3d.html" style="color:var(--brand2);">轻量程序化 3D</a></td><td>同动线，纯代码几何体，更轻</td></tr>
       <tr><th>🅲</th><td><a href="library-exterior.html" style="color:var(--brand2);">2D 动线（CSS 对照版）</a></td><td>大门→大厅→书架→翻书，手机/无 WebGL fallback</td></tr>
     </table>
