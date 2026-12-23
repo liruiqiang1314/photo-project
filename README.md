@@ -36,6 +36,7 @@ Worker 首次运行会自动下载人脸模型（~280MB）到 `./data/models`，
 | 降级模式 C：重新处理 | 修复环境后批量重跑：`UPDATE ai_tasks SET status='pending', attempts=0 WHERE status='failed';`（连同 `UPDATE media SET status='pending' WHERE status='failed';`） |
 | 无云端依赖 | 人脸检测/特征/聚类全部本地 CPU（ONNX Runtime），**不调用任何第三方云端人脸 API**；2核4G 上单张照片约 1–2s |
 | 性能约束 | 串行单任务；视频抽帧默认 8s 基础间隔 + 场景补帧，封顶 120 帧（`FRAME_INTERVAL`/`MAX_FRAMES`/`FACE_THRESHOLD` 可调） |
+| one-off 调试容器 | 用 `docker compose run --rm aiworker ...` 做验证时**必须配超时**（如 `timeout 60 docker compose run --rm aiworker ...`），用完检查 `docker ps -a --filter name=aiworker-run` 并 `docker rm -f` 清理，避免验证容器常驻占用 CPU/内存（2核4G 上多一个 InsightFace 进程可能挤占处理资源） |
 | 首跑预期 | 8400 张历史照片全量回溯约 3–6 小时，建议过夜执行 |
 
 **联调建议**：若模型下载阻塞，先 `docker compose stop aiworker` 验证主流程（上传/浏览/备注），环境就绪后再启动 worker 补处理。
