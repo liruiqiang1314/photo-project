@@ -63,9 +63,10 @@ function fit(){ camera.aspect=stage.clientWidth/stage.clientHeight; camera.updat
 var scene=new THREE.Scene();
 var camera=new THREE.PerspectiveCamera(75, stage.clientWidth/stage.clientHeight, 0.1, 200);
 var R=50;
-var sphere=new THREE.Mesh(new THREE.SphereGeometry(R,64,40), new THREE.MeshBasicMaterial({color:0x222222,side:THREE.FrontSide}));
-sphere.scale.x=-1;
+var sphere=new THREE.Mesh(new THREE.SphereGeometry(R,64,40), new THREE.MeshBasicMaterial({color:0x222222,side:THREE.BackSide}));
+// 相机放球心稍偏移，避免原点 lookAt 数值退化；内壁用 BackSide 明确可见
 var group=new THREE.Group(); group.rotation.y=-Math.PI/2; group.add(sphere); scene.add(group);
+function setPano(t){ sphere.material.map=t; sphere.material.needsUpdate=true; } // 换图必须 needsUpdate，否则已编译材质不生效 → 黑屏
 
 // ---- 场景配置：热点 action: scene名 / 'albums:year' 等 ----
 var SCENES={
@@ -115,7 +116,9 @@ function go(s){
   if(switching)return;switching=true;fade.classList.add('on');
   setTimeout(function(){
     buildHotspots(s);
-    sphere.material.map=panos[SCENES[s].pano];yaw=0;pitch=0;vyaw=vpitch=0;
+    setPano(panos[SCENES[s].pano]||null);
+    if(!panos[SCENES[s].pano]){ warnEl.style.display=''; }
+    yaw=0;pitch=0;vyaw=vpitch=0;
     apply(s);
     setTimeout(function(){fade.classList.remove('on');switching=false;},120);
   },300);
@@ -186,14 +189,25 @@ document.getElementById('ovClose').onclick=function(){document.getElementById('a
 var panos={};
 var loadTxt=document.getElementById('loadTxt');
 var keys=['exterior','hall','shelf'];var doneN=0;
+var failed=[];
 Promise.all(keys.map(function(k){
   return new Promise(function(res){
-    new THREE.TextureLoader().load(DATA.pano[k],function(t){t.encoding=THREE.sRGBEncoding;doneN++;loadTxt.textContent='加载全景 '+doneN+'/3…';res([k,t]);},undefined,function(){res([k,null]);});
+    var done=false;
+    var finish=function(t){ if(done)return; done=true; if(!t)failed.push(k); else {t.encoding=THREE.sRGBEncoding; doneN++; loadTxt.textContent='加载全景 '+doneN+'/3…';} res([k,t]); };
+    new THREE.TextureLoader().load(DATA.pano[k], finish, undefined, function(){ finish(null); });
+    setTimeout(function(){ if(!done){ finish(null); } }, 15000); // 15s 超时兜底，绝不让加载遮罩挂死
   });
 })).then(function(ps){
   ps.forEach(function(pt){panos[pt[0]]=pt[1];});
-  sphere.material.map=panos.exterior||panos.hall||panos.shelf||null;
-  if(!sphere.material.map){fail();return;}
+  var tex=panos.exterior||panos.hall||panos.shelf||null;
+  if(!tex){
+    // 全部贴图失败：给出明确提示 + 2D 入口，不留黑画布
+    document.getElementById('loadTxt').innerHTML='⚠️ 全景图加载失败（网络或资源缺失）<br><a href="/timeline" style="color:#ffd479;">→ 使用 2D 时间线入口</a>';
+    document.querySelector('#loadBar')&&document.getElementById('loadBar').remove();
+    return;
+  }
+  setPano(tex);
+  if(failed.length){ warnEl.style.display=''; warnEl.textContent='⚠️ 部分全景加载失败：'+failed.join('、')+'（切换到该场景时显示替代画面）'; }
   buildHotspots('exterior');apply('exterior');
   document.getElementById('loadOv').style.display='none';
   var clock=new THREE.Clock();

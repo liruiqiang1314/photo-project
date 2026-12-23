@@ -184,9 +184,9 @@ var camera = new THREE.PerspectiveCamera(75, stage.clientWidth / stage.clientHei
 var RADIUS = 50;
 var sphere = new THREE.Mesh(
   new THREE.SphereGeometry(RADIUS, 64, 40),
-  new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.FrontSide })
+  new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.BackSide })  // BackSide 内视（跨驱动一致）
 );
-sphere.scale.x = -1;                       // 内视
+function setPano(t){ sphere.material.map = t; sphere.material.needsUpdate = true; }
 var panoGroup = new THREE.Group();         // 统一旋转对齐：u=0.5 → 相机初始 -Z
 panoGroup.rotation.y = -Math.PI / 2;
 panoGroup.add(sphere);
@@ -495,11 +495,13 @@ function openNote(pageNo) {
 }
 
 /* ===== 启动 ===== */
-Promise.all([panoPromises.exterior, panoPromises.hall, panoPromises.shelf, gltfPromise]).then(function (r) {
-  var tex = { exterior: r[0], hall: r[1], shelf: r[2] }, gltf = r[3];
+var texTimeout = new Promise(function(res){ setTimeout(function(){ res(null); }, 15000); });
+Promise.race([Promise.all([panoPromises.exterior, panoPromises.hall, panoPromises.shelf, gltfPromise]), texTimeout]).then(function (r) {
+  var r2 = r || [null,null,null,null];
+  var tex = { exterior: r2[0], hall: r2[1], shelf: r2[2] }, gltf = r2[3];
   var missing = [];
   ['exterior', 'hall', 'shelf'].forEach(function (k) { if (!tex[k]) missing.push(k); });
-  sphere.material.map = tex.exterior || window.__fallbackPano('#3a3025', '#181310', '外景全景缺失 · 程序化替代');
+  setPano(tex.exterior || window.__fallbackPano('#3a3025', '#181310', '外景全景缺失 · 程序化替代'));
   if (missing.length) { warnEl.style.display = ''; }
   window.__panoTex = tex;
   window.__fallbackPano = fallbackPano;
@@ -540,8 +542,8 @@ Promise.all([panoPromises.exterior, panoPromises.hall, panoPromises.shelf, gltfP
       else {
         buildHotspots(s);
         var t = window.__panoTex[s];
-        if (t) sphere.material.map = t;
-        else sphere.material.map = window.__fallbackPano('#3a3025', '#181310', '全景缺失 · 程序化替代');
+        if (t) setPano(t);
+        else setPano(window.__fallbackPano('#3a3025', '#181310', '全景缺失 · 程序化替代'));
         yaw = 0; pitch = 0; vyaw = vpitch = 0;
       }
       applyState(s);
