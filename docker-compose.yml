@@ -1,0 +1,44 @@
+services:
+  # ---------- Nginx：Web 入口 ----------
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+    restart: unless-stopped
+
+  # ---------- PHP-FPM：运行 Laravel ----------
+  php:
+    build: ./backend
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------- MySQL：数据库 ----------
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: photo_root_pw
+      MYSQL_DATABASE: photo_project
+      MYSQL_USER: photo
+      MYSQL_PASSWORD: photo_pw
+    command: --innodb_buffer_pool_size=256M --max_connections=50
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    ports:
+      - "3307:3306"  # 宿主机3306被本地MySQL占用，改用3307
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pphoto_root_pw"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+# worker（Python 人脸识别）容器第 2 步再加

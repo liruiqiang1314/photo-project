@@ -1,0 +1,7 @@
+# 数据目录（MySQL 数据文件、照片存储）不入库
+/data/
+
+# IDE / 系统文件
+.idea/
+.DS_Store
+Thumbs.db
