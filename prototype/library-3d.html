@@ -19,7 +19,9 @@
   #readbar button:disabled { opacity: .4; }
   #readbar .pi { background: rgba(0,0,0,.55); color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; }
   #people3d { position: absolute; left: 10px; bottom: 48px; z-index: 6; display: none; background: rgba(255,255,255,.92); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--ink2); }
-  @media (max-width:719px){ #people3d { display:none !important; } #readbar .pi { font-size: 12px; } }
+  #webglfail { display: none; position: absolute; inset: 0; z-index: 9; background: #1e1a14; color: #f0e6cf; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #webglfail a { color: #ffd479; font-weight: 700; }
+  @media (max-width:719px){ #people3d { display:none !important; } }
 </style>
 </head>
 <body>
@@ -33,9 +35,13 @@
 </header>
 
 <div class="container">
-  <div class="proto-note">🟡 <b>Three.js/WebGL 真 3D 原型</b>（浏览器端渲染，服务器仍是 2核4G 只发静态文件）。⚠️ 需联网加载 Three.js CDN。手机端自动降级（像素比=1、书架/书本数量减少、无阴影）；如设备不支持 WebGL，请用 <a href="library-exterior.html">2D CSS 动线版</a>。</div>
+  <div class="proto-note">🟡 <b>Three.js/WebGL 真 3D 原型</b>（浏览器端渲染）。⚠️ 需联网加载 Three.js CDN（UMD 版，可直接双击打开）。手机端自动降级；如浏览器不支持 WebGL，请用 <a href="library-exterior.html">2D CSS 动线版</a>。</div>
 
   <div id="stage3d">
+    <div id="webglfail">
+      <div>⚠️ Three.js 加载失败或浏览器不支持 WebGL（需联网）。<br><br>
+        请检查网络后刷新，或使用 <a href="library-exterior.html">2D 简化版动线</a>（无需联网）。</div>
+    </div>
     <div class="ovl tr">
       <button id="backBtn" style="display:none;">← 退回</button>
       <a href="library-exterior.html">2D 版</a>
@@ -51,7 +57,7 @@
     <div class="fade" id="fade"></div>
   </div>
 
-  <div class="proto-note" style="margin-top:14px;">💡 操作：点击热点移动场景（相机飞行动画+淡入）｜阅读态：按钮翻页 / 书页左右<b>拖拽翻页</b> / 点<b>照片</b>弹备注面板 ｜ 视频=▶角标，📝=有备注。</div>
+  <div class="proto-note" style="margin-top:14px;">💡 操作：点击热点切换场景（相机飞行动画+淡入）｜阅读态：按钮翻页 / 书页左右<b>拖拽翻页</b> / 键盘 ←→ / 点<b>照片</b>弹备注面板 ｜ 视频=▶角标，📝=有备注。</div>
 </div>
 
 <!-- 备注弹层 -->
@@ -78,47 +84,80 @@
   <a href="settings.html"><span class="ico">🔧</span>设置</a>
 </nav>
 
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">
-import * as THREE from 'three';
+<!-- Three.js UMD 经典版（全局 THREE，无需 importmap/module，file:// 直开可用） -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+/* ===== WebGL/CDN 检测：失败则显示 2D 引导 ===== */
+function fail() { document.getElementById('webglfail').style.display = 'flex'; document.getElementById('hint3d').style.display = 'none'; }
+if (!window.THREE) { fail(); return; }
+try {
+  var testCv = document.createElement('canvas');
+  if (!(testCv.getContext('webgl') || testCv.getContext('experimental-webgl'))) { fail(); return; }
+} catch (e) { fail(); return; }
 
 /* ================= 基础 ================= */
-const MOBILE = matchMedia('(max-width:719px)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
-const stage = document.getElementById('stage3d');
-const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1 : 2));
+var MOBILE = matchMedia('(max-width:719px)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches);
+var stage = document.getElementById('stage3d');
+var renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
+} catch (e) { fail(); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1 : 2));
 renderer.setSize(stage.clientWidth, stage.clientHeight);
 stage.appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
+var scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1e1a14);
 scene.fog = new THREE.Fog(0x1e1a14, 24, 60);
-const camera = new THREE.PerspectiveCamera(55, stage.clientWidth / stage.clientHeight, 0.1, 120);
+var camera = new THREE.PerspectiveCamera(55, stage.clientWidth / stage.clientHeight, 0.1, 120);
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-const sun = new THREE.DirectionalLight(0xfff2dd, 1.1); sun.position.set(6, 12, 10); scene.add(sun);
-for (const z of [-8, -16, -24]) { const p = new THREE.PointLight(0xffe0a8, 30, 22, 1.6); p.position.set(0, 5.4, z); scene.add(p); }
+var sun = new THREE.DirectionalLight(0xfff2dd, 1.1); sun.position.set(6, 12, 10); scene.add(sun);
+[-8, -16, -24].forEach(function (z) { var p = new THREE.PointLight(0xffe0a8, 0.9, 22, 1.6); p.position.set(0, 5.4, z); scene.add(p); });
 
-function fit() { const w = stage.clientWidth, h = stage.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
-addEventListener('resize', fit);
+function fit() { var w = stage.clientWidth, h = stage.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); }
+window.addEventListener('resize', fit);
 
 /* ================= 贴图工具 ================= */
-function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.anisotropy = 2; return t; }
-const signTex = canvasTex(1024, 160, g => { g.fillStyle = '#6f5636'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#f5ecd8'; g.font = 'bold 90px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '24px'; g.fillText('照 片 图 书 馆', 512, 86); });
-function labelTex(t) { return canvasTex(512, 96, g => { g.fillStyle = 'rgba(20,15,8,.72)'; g.beginPath(); g.roundRect(6, 10, 500, 76, 38); g.fill(); g.fillStyle = '#ffe9bd'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, 50); }); }
-function spineTex(color, title, sub) { return canvasTex(128, 512, g => { g.fillStyle = color; g.fillRect(0, 0, 128, 512); g.fillStyle = 'rgba(255,255,255,.92)'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.save(); g.translate(70, 256); g.rotate(-Math.PI / 2); g.fillText(title, 0, 0); g.restore(); g.font = '26px sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.save(); g.translate(100, 256); g.rotate(-Math.PI / 2); g.fillText(sub, 0, 0); g.restore(); }); }
-const GRADS = { g1:['#fbc2eb','#a6c1ee'], g2:['#84fab0','#8fd3f4'], g3:['#fccb90','#d57eeb'], g4:['#e0c3fc','#8ec5fc'], g5:['#f093fb','#f5576c'], g6:['#4facfe','#00f2fe'], g7:['#43e97b','#38f9d7'], g8:['#fa709a','#fee140'], g9:['#30cfd0','#330867'], g10:['#667eea','#764ba2'] };
+function rr(g, x, y, w, h, r) { // roundRect 兼容封装
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function canvasTex(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); var t = new THREE.CanvasTexture(c); t.anisotropy = 2; return t; }
+var signTex = canvasTex(1024, 160, function (g) {
+  g.fillStyle = '#6f5636'; g.fillRect(0, 0, 1024, 160);
+  g.fillStyle = '#f5ecd8'; g.font = 'bold 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('照 片 图 书 馆', 512, 86);
+});
+function labelTex(t) {
+  return canvasTex(512, 96, function (g) {
+    g.fillStyle = 'rgba(20,15,8,.72)'; rr(g, 6, 10, 500, 76, 38); g.fill();
+    g.fillStyle = '#ffe9bd'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, 256, 50);
+  });
+}
+var GRADS = { g1:['#fbc2eb','#a6c1ee'], g2:['#84fab0','#8fd3f4'], g3:['#fccb90','#d57eeb'], g4:['#e0c3fc','#8ec5fc'], g5:['#f093fb','#f5576c'], g6:['#4facfe','#00f2fe'], g7:['#43e97b','#38f9d7'], g8:['#fa709a','#fee140'], g9:['#30cfd0','#330867'], g10:['#667eea','#764ba2'] };
 function pageTex(pageNo, photo) {
-  return canvasTex(512, 700, g => {
+  return canvasTex(512, 700, function (g) {
     g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 512, 700);
     g.strokeStyle = '#e8e0cc'; g.strokeRect(10, 10, 492, 680);
     if (photo) {
-      const [a, b] = GRADS[photo.g]; const gr = g.createLinearGradient(56, 60, 456, 460); gr.addColorStop(0, a); gr.addColorStop(1, b);
+      var a = GRADS[photo.g][0], b = GRADS[photo.g][1];
+      var gr = g.createLinearGradient(56, 60, 456, 460); gr.addColorStop(0, a); gr.addColorStop(1, b);
       g.fillStyle = gr; g.fillRect(56, 56, 400, 400);
-      if (photo.video) { g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(356, 412, 92, 36, 8); g.fill(); g.fillStyle = '#fff'; g.font = '24px sans-serif'; g.fillText('▶ ' + photo.video.slice(2), 366, 437); }
-      g.fillStyle = 'rgba(59,130,246,.94)'; g.beginPath(); g.roundRect(64, 412, 108, 36, 18); g.fill(); g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('📝 备注', 76, 437);
+      if (photo.video) {
+        g.fillStyle = 'rgba(0,0,0,.6)'; rr(g, 356, 412, 92, 36, 8); g.fill();
+        g.fillStyle = '#fff'; g.font = '24px sans-serif'; g.fillText(photo.video, 366, 437);
+      }
+      g.fillStyle = 'rgba(59,130,246,.94)'; rr(g, 64, 412, 108, 36, 18); g.fill();
+      g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('📝 备注', 76, 437);
       g.fillStyle = '#6b7280'; g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText(photo.cap, 256, 512);
     } else {
       g.fillStyle = '#b9b2a2'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center';
@@ -129,94 +168,115 @@ function pageTex(pageNo, photo) {
     g.fillStyle = '#b9b2a2'; g.font = '24px sans-serif'; g.textAlign = 'right'; g.fillText(String(pageNo + 1), 480, 668);
   });
 }
-const coverTex = canvasTex(512, 700, g => { g.fillStyle = '#8b3a4a'; g.fillRect(0, 0, 512, 700); g.strokeStyle = '#5d2334'; g.lineWidth = 14; g.strokeRect(18, 18, 476, 664); g.fillStyle = '#f7e9d2'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.fillText('宝 贝 的', 256, 300); g.fillText('第 一 年', 256, 390); g.font = '30px sans-serif'; g.fillText('2026 · 相册', 256, 470); });
+var coverTex = canvasTex(512, 700, function (g) {
+  g.fillStyle = '#8b3a4a'; g.fillRect(0, 0, 512, 700);
+  g.strokeStyle = '#5d2334'; g.lineWidth = 14; g.strokeRect(18, 18, 476, 664);
+  g.fillStyle = '#f7e9d2'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center';
+  g.fillText('宝 贝 的', 256, 300); g.fillText('第 一 年', 256, 390);
+  g.font = '30px sans-serif'; g.fillText('2026 · 相册', 256, 470);
+});
 
 /* ================= 数据 ================= */
-const PHOTOS = [
+var PHOTOS = [
   { g:'g6', video:'▶ 02:14', cap:'2026-11-08 · 第一次自己站稳', note:{ t:'宝宝第一次自己站稳', s:'已人工确认', b:'今天下午宝宝扶着沙发自己站起来了，站了大概五秒，全家人都在旁边鼓掌。这是她迈向走路的第一步！', tags:['里程碑','家庭日常','2026-11'], loc:'📍 杭州 · 家 · 客厅（GPS+备注）', people:['👶 宝宝：画面中央，第一次站立','👩 老婆：右侧扶防，给予鼓励'] } },
   { g:'g8', cap:'2026-11-08 · 客厅爬行垫上', note:{ t:'爬行垫上的下午', s:'AI 草稿', b:'宝宝在爬行垫上练习爬行，妈妈在旁边陪伴，阳光从窗户洒进来。', tags:['日常','午后'], loc:'📍 杭州 · 家 · 客厅', people:['👶 宝宝','👩 老婆'] } },
   { g:'g1', cap:'2026-11-15 · 全家福', note:{ t:'十一月全家福', s:'已人工确认', b:'周末去公园拍的每月一张全家福，宝宝笑得很开心。', tags:['全家福','每月一拍'], loc:'📍 杭州 · 城北公园', people:['👶 宝宝','👩 老婆','👨 我'] } },
   { g:'g3', cap:'2026-11-20 · 外婆来家里', note:{ t:'外婆来啦', s:'编辑中', b:'外婆从乡下过来，带了好多土特产，宝宝一直盯着外婆看。', tags:['亲人','探望'], loc:'📍 杭州 · 家', people:['👶 宝宝','👩‍🦳 妈妈'] } },
   { g:'g10', video:'▶ 00:47', cap:'2026-11-22 · 洗澡时的笑声', note:{ t:'最爱洗澡', s:'已人工确认', b:'宝宝最近特别喜欢洗澡，一碰到水就咯咯笑，录了这段视频。', tags:['日常','可爱'], loc:'📍 杭州 · 家 · 浴室', people:['👶 宝宝'] } },
-  { g:'g4', cap:'2026-11-28 · 满月酒回请', note:{ t:'满月酒回请宴', s:'AI 草稿', b:'亲戚朋友们齐聚一堂，宝宝被轮流抱来抱去，全程很乖。', tags:['宴席','亲戚'], loc:'📍 杭州 · 饭店', people:['👶 宝宝','👩 老婆','👨 我','👨 爸爸'] } },
+  { g:'g4', cap:'2026-11-28 · 满月酒回请', note:{ t:'满月酒回请宴', s:'AI 草稿', b:'亲戚朋友们齐聚一堂，宝宝被轮流抱来抱去，全程很乖。', tags:['宴席','亲戚'], loc:'📍 杭州 · 饭店', people:['👶 宝宝','👩 老婆','👨 我','👨 爸爸'] } }
 ];
-const PAGES = [null]; for (let i = 0; i < 6; i++) PAGES.push(PHOTOS[i]); PAGES.push(null); // 0..7
+var PAGES = [null];
+for (var pi = 0; pi < 6; pi++) PAGES.push(PHOTOS[pi]);
+PAGES.push(null); // 0..7
 
 /* ================= 场景搭建 ================= */
-const mat = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
-const box = (w, h, d, m, x, y, z, parent) => { const M = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); M.position.set(x, y, z); (parent || scene).add(M); return M; };
+function mat(c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || 0x000000 }); }
+function box(w, h, d, m, x, y, z, parent) { var M = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); M.position.set(x, y, z); (parent || scene).add(M); return M; }
 
 /* 地面 */
-{ const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 90), mat(0xcfc2a6)); g.rotation.x = -Math.PI / 2; g.position.z = -14; scene.add(g); }
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 90), mat(0xcfc2a6));
+ground.rotation.x = -Math.PI / 2; ground.position.z = -14; scene.add(ground);
 
 /* --- 外景 --- */
-const ext = new THREE.Group(); scene.add(ext);
+var ext = new THREE.Group(); scene.add(ext);
 box(12, 7, 6, mat(0xe8ddc8), 0, 3.5, -1, ext);
 box(13.4, 0.7, 7, mat(0x8a6d45), 0, 7.35, -1, ext);
-for (const x of [-5, -3.2, 3.2, 5]) box(0.55, 5.2, 0.55, mat(0xefe6d2), x, 2.6, 2.3, ext);
-{ const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.85), new THREE.MeshBasicMaterial({ map: signTex })); sign.position.set(0, 6.35, 2.42); ext.add(sign); }
+[-5, -3.2, 3.2, 5].forEach(function (x) { box(0.55, 5.2, 0.55, mat(0xefe6d2), x, 2.6, 2.3, ext); });
+var sign = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.85), new THREE.MeshBasicMaterial({ map: signTex }));
+sign.position.set(0, 6.35, 2.42); ext.add(sign);
 box(4.2, 0.3, 1.6, mat(0xe6dcc8), 0, 0.15, 3.1, ext);
-const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.32 }));
+var doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.32 }));
 doorGlow.position.set(0, 1.8, 2.36); ext.add(doorGlow);
-const doors = [];
-for (const s of [-1, 1]) { const d = box(1.35, 3.6, 0.14, mat(0x7a5a34, 0x1c1206), s * 0.7, 1.8, 2.42, ext); d.userData.action = 'enter'; doors.push(d); }
+var doors = [];
+[-1, 1].forEach(function (s) { var d = box(1.35, 3.6, 0.14, mat(0x7a5a34, 0x1c1206), s * 0.7, 1.8, 2.42, ext); d.userData.action = 'enter'; doors.push(d); });
 
 /* --- 大厅：三排书架 --- */
 function makeShelfUnit(withBooks, bookData) {
-  const u = new THREE.Group();
+  var u = new THREE.Group();
   box(3.2, 3.3, 0.28, mat(0x6b4c2e), 0, 1.65, -0.1, u);
-  for (const y of [0.35, 1.55, 2.75]) box(3.2, 0.1, 0.62, mat(0x5d4326), 0, y, 0.1, u);
-  const cols = Object.keys(GRADS);
-  for (let b = 0; b < (withBooks ? 13 : 8); b++) {
-    const bi = b % 10, c = cols[(bi + 2) % 10];
-    for (const y of [0.35, 1.55, 2.75]) {
-      const w = 0.16 + (bi % 4) * 0.05, h = 0.95 - (bi % 3) * 0.08;
-      const sp = box(w, h, 0.5, mat(parseInt(GRADS[c][0].slice(1), 16)), -1.35 + b * 0.215 + w / 2, y + h / 2 + 0.05, 0.1, u);
-      if (withBooks && y === 1.55 && bookData && bookData[b]) { sp.userData.action = 'book'; sp.userData.book = bookData[b]; sp.scale.set(1.35, 1.35, 1); sp.position.y = y + h / 2 * 1.35 + 0.05; }
-    }
+  [0.35, 1.55, 2.75].forEach(function (y) { box(3.2, 0.1, 0.62, mat(0x5d4326), 0, y, 0.1, u); });
+  var cols = Object.keys(GRADS);
+  var nBooks = withBooks ? 13 : 8;
+  for (var b = 0; b < nBooks; b++) {
+    var bi = b % 10, c = cols[(bi + 2) % 10];
+    [0.35, 1.55, 2.75].forEach(function (y) {
+      var w = 0.16 + (bi % 4) * 0.05, h = 0.95 - (bi % 3) * 0.08;
+      var sp = box(w, h, 0.5, mat(parseInt(GRADS[c][0].slice(1), 16)), -1.35 + b * 0.215 + w / 2, y + h / 2 + 0.05, 0.1, u);
+      if (withBooks && y === 1.55 && bookData && bookData[b]) {
+        sp.userData.action = 'book'; sp.userData.book = bookData[b];
+        sp.scale.set(1.35, 1.35, 1); sp.position.y = y + (h / 2) * 1.35 + 0.05;
+      }
+    });
   }
   return u;
 }
-const hallShelfUnits = [];
-const rows = [ { z: -11, n: MOBILE ? 2 : 3, clickable: false, label: '📅 远排书架' }, { z: -15.5, n: MOBILE ? 2 : 3, clickable: true, label: '📍 地点书架 · 点击走近' }, { z: -20, n: MOBILE ? 2 : 3, clickable: true, label: '📅 年份书架 · 点击走近' } ];
-const BOOKS = ['2016 年册','2017 年册','2018 年册','2019 年册','2020 年册','2021 年册','2022 年册','2023 年册','2024 年册','2025 年册','2026 年册','「宝宝」专辑','家庭合影集'].map((t, i) => ({ title: t, count: (800 + i * 137) + ' 项', videos: i % 3 === 0 ? '▶ ' + (20 + i * 9) : null }));
-for (const r of rows) for (let i = 0; i < r.n; i++) {
-  const u = makeShelfUnit(r.clickable && i === Math.floor(r.n / 2), r.clickable && i === Math.floor(r.n / 2) ? BOOKS : null);
-  u.position.set((i - (r.n - 1) / 2) * 4.2, 0, r.z);
-  if (r.clickable) { u.userData.action = 'shelf'; u.userData.unit = u; }
-  u.traverse(o => { if (o.isMesh && r.clickable && o.userData.action !== 'book') { o.userData.action = 'shelf'; o.userData.unit = u; } });
-  scene.add(u); hallShelfUnits.push(u);
-  const lb = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.5), new THREE.MeshBasicMaterial({ map: labelTex(r.label), transparent: true }));
-  lb.position.set(u.position.x, 3.9, r.z + 0.3); scene.add(lb);
-}
-box(16, 8, 0.4, mat(0x3c3428), 0, 4, -24.5); // 大厅后墙
-for (const x of [-8.2, 8.2]) box(0.4, 8, 26, mat(0x4a4034), x, 4, -12); // 侧墙
+var BOOKS = ['2016 年册','2017 年册','2018 年册','2019 年册','2020 年册','2021 年册','2022 年册','2023 年册','2024 年册','2025 年册','2026 年册','「宝宝」专辑','家庭合影集'].map(function (t, i) {
+  return { title: t, count: (800 + i * 137) + ' 项', videos: i % 3 === 0 ? ('▶ ' + (20 + i * 9)) : null };
+});
+var rows = [
+  { z: -11,   n: MOBILE ? 2 : 3, clickable: false, label: '📅 远排书架' },
+  { z: -15.5, n: MOBILE ? 2 : 3, clickable: true,  label: '📍 地点书架 · 点击走近' },
+  { z: -20,   n: MOBILE ? 2 : 3, clickable: true,  label: '📅 年份书架 · 点击走近' }
+];
+rows.forEach(function (r) {
+  for (var i = 0; i < r.n; i++) {
+    var isInteractive = r.clickable && i === Math.floor(r.n / 2);
+    var u = makeShelfUnit(isInteractive, isInteractive ? BOOKS : null);
+    u.position.set((i - (r.n - 1) / 2) * 4.2, 0, r.z);
+    if (r.clickable) u.traverse(function (o) { if (o.isMesh && o.userData.action !== 'book') { o.userData.action = 'shelf'; } });
+    scene.add(u);
+    var lb = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.5), new THREE.MeshBasicMaterial({ map: labelTex(r.label), transparent: true }));
+    lb.position.set(u.position.x, 3.9, r.z + 0.3); scene.add(lb);
+  }
+});
+box(16, 8, 0.4, mat(0x3c3428), 0, 4, -24.5);              // 后墙
+[-8.2, 8.2].forEach(function (x) { box(0.4, 8, 26, mat(0x4a4034), x, 4, -12); }); // 侧墙
 
 /* --- 阅读桌 + 3D 书 --- */
-const read = new THREE.Group(); read.position.set(9, 0, -27); scene.add(read);
+var read = new THREE.Group(); read.position.set(9, 0, -27); scene.add(read);
 box(3.4, 0.12, 2.4, mat(0x8a6540), 0, 1.1, 0, read);
-for (const x of [-1.4, 1.4]) box(0.14, 1.1, 0.14, mat(0x5d4326), x, 0.55, 0, read);
-const PW = 1.05, PH = 1.5;
-const bookG = new THREE.Group(); bookG.position.set(0, 1.2, 0); bookG.rotation.y = -0.35; read.add(bookG);
+[-1.4, 1.4].forEach(function (x) { box(0.14, 1.1, 0.14, mat(0x5d4326), x, 0.55, 0, read); });
+var PW = 1.05, PH = 1.5;
+var bookG = new THREE.Group(); bookG.position.set(0, 1.2, 0); bookG.rotation.y = -0.35; read.add(bookG);
 box(2 * PW + 0.06, 0.05, PH + 0.06, mat(0x5d2334), 0, 0.026, 0, bookG); // 封底
-function page(w) { const g = new THREE.PlaneGeometry(w, PH); g.rotateX(-Math.PI / 2); return g; }
-const leftG = page(PW); leftG.translate(-PW / 2, 0, 0);
-const rightG = page(PW); rightG.translate(PW / 2, 0, 0);
-const leftBase = new THREE.Mesh(leftG, new THREE.MeshBasicMaterial({ map: pageTex(0) }));
-const rightBase = new THREE.Mesh(rightG, new THREE.MeshBasicMaterial({ map: pageTex(1) }));
+function pageGeo(w) { var g = new THREE.PlaneGeometry(w, PH); g.rotateX(-Math.PI / 2); return g; }
+var leftG = pageGeo(PW); leftG.translate(-PW / 2, 0, 0);
+var rightG = pageGeo(PW); rightG.translate(PW / 2, 0, 0);
+var leftBase = new THREE.Mesh(leftG, new THREE.MeshBasicMaterial({ map: pageTex(0) }));
+var rightBase = new THREE.Mesh(rightG, new THREE.MeshBasicMaterial({ map: pageTex(1) }));
 leftBase.position.y = 0.06; rightBase.position.y = 0.06;
-const flipper = new THREE.Mesh(rightG.clone(), new THREE.MeshBasicMaterial({ map: coverTex, side: THREE.DoubleSide }));
-flipper.position.y = 0.085;
+var flipper = new THREE.Mesh(rightG.clone(), new THREE.MeshBasicMaterial({ map: coverTex, side: THREE.DoubleSide }));
+flipper.position.y = 0.085; flipper.visible = true;
 bookG.add(leftBase, rightBase, flipper);
 
 /* ================= 相机/状态机 ================= */
-const V = (x, y, z, tx, ty, tz) => ({ p: new THREE.Vector3(x, y, z), t: new THREE.Vector3(tx, ty, tz) });
-const VIEWS = { exterior: V(0, 2.6, 12.5, 0, 2.6, 0), hall: V(0, 2.4, -3, 0, 1.6, -18), shelf: V(0, 1.75, -16.4, 0, 1.55, -20), read: V(9, 3.1, -24.2, 9, 1.15, -27) };
-let state = 'exterior', tween = null, flipping = false, spread = -1;
-const fadeEl = document.getElementById('fade'), hintEl = document.getElementById('hint3d'), backBtn = document.getElementById('backBtn');
-const readbar = document.getElementById('readbar'), pInfo = document.getElementById('p3dInfo'), peopleEl = document.getElementById('people3d');
-const HINTS = { exterior: '🚪 点击大门，走进照片图书馆', hall: '🏛️ 点击靠近的任意一排书架', shelf: '📖 点击书架上的一本书', read: '👉 拖拽或按钮翻页 · 点照片看备注' };
-const BACKS = { hall: ['回到门外', 'exterior'], shelf: ['回到大厅', 'hall'], read: ['放回书架', 'shelf'] };
+function V(x, y, z, tx, ty, tz) { return { p: new THREE.Vector3(x, y, z), t: new THREE.Vector3(tx, ty, tz) }; }
+var VIEWS = { exterior: V(0, 2.6, 12.5, 0, 2.6, 0), hall: V(0, 2.4, -3, 0, 1.6, -18), shelf: V(0, 1.75, -16.4, 0, 1.55, -20), read: V(9, 3.1, -24.2, 9, 1.15, -27) };
+var state = 'exterior', tween = null, flipping = false, spread = -1;
+var fadeEl = document.getElementById('fade'), hintEl = document.getElementById('hint3d'), backBtn = document.getElementById('backBtn');
+var readbar = document.getElementById('readbar'), pInfo = document.getElementById('p3dInfo'), peopleEl = document.getElementById('people3d');
+var HINTS = { exterior: '🚪 点击大门，走进照片图书馆', hall: '🏛️ 点击靠近的任意一排书架', shelf: '📖 点击书架上的一本书', read: '👉 拖拽或按钮翻页 · 点照片看备注' };
+var BACKS = { hall: ['回到门外', 'exterior'], shelf: ['回到大厅', 'hall'], read: ['放回书架', 'shelf'] };
 function setOverlay() {
   hintEl.textContent = HINTS[state];
   backBtn.style.display = BACKS[state] ? '' : 'none';
@@ -224,38 +284,47 @@ function setOverlay() {
   readbar.style.display = state === 'read' ? 'flex' : 'none';
   peopleEl.style.display = state === 'read' ? 'block' : 'none';
 }
+var curTarget = VIEWS.exterior.t.clone();
+camera.position.copy(VIEWS.exterior.p); camera.lookAt(curTarget); setOverlay();
 function goView(name) {
   if (tween) return;
   fadeEl.classList.add('on');
-  const from = camera.position.clone(), ft = curTarget.clone(), to = VIEWS[name];
-  let k = 0;
-  tween = setInterval(() => {
-    k += 0.045; const e = 1 - Math.pow(1 - Math.min(k, 1), 3);
-    camera.position.lerpVectors(from, to.p, e); curTarget.lerpVectors(ft, to.t, e); camera.lookAt(curTarget);
-    if (k >= 1) { clearInterval(tween); tween = null; state = name; setOverlay(); setTimeout(() => fadeEl.classList.remove('on'), 120); if (name === 'read') openCover(); }
+  var from = camera.position.clone(), ft = curTarget.clone(), to = VIEWS[name], k = 0;
+  tween = setInterval(function () {
+    k += 0.045; var e = 1 - Math.pow(1 - Math.min(k, 1), 3);
+    camera.position.lerpVectors(from, to.p, e);
+    curTarget.lerpVectors(ft, to.t, e);
+    camera.lookAt(curTarget);
+    if (k >= 1) {
+      clearInterval(tween); tween = null; state = name; setOverlay();
+      setTimeout(function () { fadeEl.classList.remove('on'); }, 120);
+      if (name === 'read') openCover();
+    }
   }, 16);
 }
-const curTarget = VIEWS.exterior.t.clone();
-camera.position.copy(VIEWS.exterior.p); camera.lookAt(curTarget); setOverlay();
 
 /* ================= 翻页 ================= */
 function setSpread() {
-  const L = spread, R = spread + 1;
-  leftBase.material.map = pageTex(L); leftBase.material.needsUpdate = true;
+  var L = spread, R = spread + 1;
+  leftBase.material.map = pageTex(L, PAGES[L]); leftBase.material.needsUpdate = true;
   leftBase.userData.action = PAGES[L] ? 'photo' : null; leftBase.userData.page = L;
+  rightBase.material.map = pageTex(R, PAGES[R]); rightBase.material.needsUpdate = true;
   rightBase.userData.action = PAGES[R] ? 'photo' : null; rightBase.userData.page = R;
-  pInfo.textContent = `第 ${L + 1}–${R + 1} 页 / 共 8 页`;
+  pInfo.textContent = '第 ' + (L + 1) + '–' + (R + 1) + ' 页 / 共 8 页';
   document.getElementById('p3dPrev').disabled = spread <= 0;
   document.getElementById('p3dNext').disabled = spread >= 3;
 }
-function syncRight() { rightBase.material.map = pageTex(spread + 1); rightBase.material.needsUpdate = true; rightBase.userData.action = PAGES[spread + 1] ? 'photo' : null; rightBase.userData.page = spread + 1; }
 function openCover() {
   if (spread !== -1) return;
-  flipping = true; flipper.visible = true; flipper.material.map = coverTex; flipper.rotation.z = 0; flipper.position.y = 0.085;
-  leftBase.material.map = pageTex(0); rightBase.material.map = pageTex(1);
-  const t0 = performance.now();
-  const anim = () => { const k = Math.min((performance.now() - t0) / 900, 1); flipper.rotation.z = (1 - Math.pow(1 - k, 3)) * Math.PI; if (k < 1) requestAnimationFrame(anim); else { flipper.visible = false; spread = 0; setSpread(); flipping = false; } };
-  anim();
+  flipping = true; flipper.visible = true; flipper.material.map = coverTex;
+  flipper.rotation.z = 0; flipper.position.y = 0.085;
+  var t0 = performance.now();
+  (function anim() {
+    var k = Math.min((performance.now() - t0) / 900, 1);
+    flipper.rotation.z = (1 - Math.pow(1 - k, 3)) * Math.PI;
+    if (k < 1) requestAnimationFrame(anim);
+    else { flipper.visible = false; spread = 0; setSpread(); flipping = false; }
+  })();
 }
 function flip(dir) {
   if (flipping || state !== 'read' || tween) return;
@@ -263,80 +332,88 @@ function flip(dir) {
   if (dir === -1 && spread <= 0) return;
   flipping = true; flipper.visible = true;
   if (dir === 1) {
-    flipper.material.map = pageTex(spread + 1); flipper.rotation.z = 0; flipper.position.y = 0.09;
-    syncRight(); rightBase.material.map = pageTex(spread + 3); rightBase.material.needsUpdate = true;
+    flipper.material.map = pageTex(spread + 1, PAGES[spread + 1]);
+    flipper.rotation.z = 0; flipper.position.y = 0.09;
+    rightBase.material.map = pageTex(spread + 3, PAGES[spread + 3]); rightBase.material.needsUpdate = true;
     rightBase.userData.action = PAGES[spread + 3] ? 'photo' : null; rightBase.userData.page = spread + 3;
   } else {
-    flipper.material.map = pageTex(spread); flipper.rotation.z = Math.PI; flipper.position.y = 0.09;
-    leftBase.material.map = pageTex(spread - 2); leftBase.material.needsUpdate = true;
+    flipper.material.map = pageTex(spread, PAGES[spread]);
+    flipper.rotation.z = Math.PI; flipper.position.y = 0.09;
+    leftBase.material.map = pageTex(spread - 2, PAGES[spread - 2]); leftBase.material.needsUpdate = true;
     leftBase.userData.action = PAGES[spread - 2] ? 'photo' : null; leftBase.userData.page = spread - 2;
   }
-  const from = flipper.rotation.z, to = dir === 1 ? Math.PI : 0, t0 = performance.now();
-  const anim = () => {
-    const k = Math.min((performance.now() - t0) / 650, 1), e = 1 - Math.pow(1 - k, 2.2);
+  var from = flipper.rotation.z, to = dir === 1 ? Math.PI : 0, t0 = performance.now();
+  (function anim() {
+    var k = Math.min((performance.now() - t0) / 650, 1), e = 1 - Math.pow(1 - k, 2.2);
     flipper.rotation.z = from + (to - from) * e;
     flipper.position.y = 0.09 + Math.sin(e * Math.PI) * 0.22;
     if (k < 1) requestAnimationFrame(anim);
     else {
-      if (dir === 1) { leftBase.material.map = pageTex(spread + 1); leftBase.userData.action = PAGES[spread + 1] ? 'photo' : null; leftBase.userData.page = spread + 1; spread++; }
-      else { rightBase.material.map = pageTex(spread); rightBase.userData.action = PAGES[spread] ? 'photo' : null; rightBase.userData.page = spread; spread--; }
+      if (dir === 1) { leftBase.material.map = pageTex(spread + 1, PAGES[spread + 1]); leftBase.userData.action = PAGES[spread + 1] ? 'photo' : null; leftBase.userData.page = spread + 1; spread++; }
+      else { rightBase.material.map = pageTex(spread, PAGES[spread]); rightBase.userData.action = PAGES[spread] ? 'photo' : null; rightBase.userData.page = spread; spread--; }
       flipper.position.y = 0.06; flipper.visible = false; flipping = false;
     }
-  };
-  anim();
+  })();
 }
-document.getElementById('p3dNext').onclick = () => flip(1);
-document.getElementById('p3dPrev').onclick = () => flip(-1);
-backBtn.onclick = () => { if (BACKS[state]) goView(BACKS[state][1]); };
+document.getElementById('p3dNext').onclick = function () { flip(1); };
+document.getElementById('p3dPrev').onclick = function () { flip(-1); };
+backBtn.onclick = function () { if (BACKS[state]) goView(BACKS[state][1]); };
 
 /* ================= 拾取/触摸 ================= */
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let down = null;
+var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), down = null;
 function pick(cx, cy) {
-  const r = renderer.domElement.getBoundingClientRect();
+  var r = renderer.domElement.getBoundingClientRect();
   ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(scene.children, true);
-  for (const h of hits) { let o = h.object; while (o) { if (o.userData && o.userData.action) return o; o = o.parent; } }
+  var hits = ray.intersectObjects(scene.children, true);
+  for (var i = 0; i < hits.length; i++) {
+    var o = hits[i].object;
+    while (o) { if (o.userData && o.userData.action) return o; o = o.parent; }
+  }
   return null;
 }
-renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
-renderer.domElement.addEventListener('pointerup', e => {
+renderer.domElement.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', function (e) {
   if (!down || tween || flipping) { down = null; return; }
-  const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
-  if (Math.hypot(dx, dy) > 24) { if (state === 'read') flip(dx < 0 ? 1 : -1); return; }
-  const o = pick(e.clientX, e.clientY); if (!o) return;
-  let a = o.userData.action;
-  if (state === 'hall' && (a === 'shelf' || a === 'book')) a = 'shelf'; // 大厅里点书脊也走近
+  var dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+  if (Math.sqrt(dx * dx + dy * dy) > 24) { if (state === 'read') flip(dx < 0 ? 1 : -1); return; }
+  var o = pick(e.clientX, e.clientY); if (!o) return;
+  var a = o.userData.action;
+  if (state === 'hall' && (a === 'shelf' || a === 'book')) a = 'shelf'; // 大厅点书脊也走近
   if (a === 'enter' && state === 'exterior') goView('hall');
   else if (a === 'shelf' && state === 'hall') goView('shelf');
   else if (a === 'book' && state === 'shelf') goView('read');
   else if (a === 'photo' && state === 'read') openNote(o.userData.page);
 });
-addEventListener('keydown', e => { if (state === 'read') { if (e.key === 'ArrowRight') flip(1); if (e.key === 'ArrowLeft') flip(-1); } });
+window.addEventListener('keydown', function (e) {
+  if (state === 'read') { if (e.key === 'ArrowRight') flip(1); if (e.key === 'ArrowLeft') flip(-1); }
+});
 
 /* ================= 备注面板 ================= */
-window.openNote = function (pageNo) {
-  const ph = PAGES[pageNo]; if (!ph) return;
-  const n = ph.note;
+function openNote(pageNo) {
+  var ph = PAGES[pageNo]; if (!ph) return;
+  var n = ph.note;
   document.getElementById('nTitle').textContent = n.t;
-  const st = document.getElementById('nState'); st.textContent = n.s; st.className = 'badge ' + (n.s === '已人工确认' ? 'ok' : (n.s === 'AI 草稿' ? 'warn' : 'info'));
+  var st = document.getElementById('nState');
+  st.textContent = n.s;
+  st.className = 'badge ' + (n.s === '已人工确认' ? 'ok' : (n.s === 'AI 草稿' ? 'warn' : 'info'));
   document.getElementById('nBody').textContent = n.b;
-  document.getElementById('nTags').innerHTML = n.tags.map(t => `<span class="chip">${t}</span>`).join('');
-  document.getElementById('nLoc').innerHTML = `<span class="chip loc">${n.loc}</span>`;
-  document.getElementById('nPeople').innerHTML = n.people.map(x => `<span class="chip person">${x}</span>`).join('');
+  document.getElementById('nTags').innerHTML = n.tags.map(function (t) { return '<span class="chip">' + t + '</span>'; }).join('');
+  document.getElementById('nLoc').innerHTML = '<span class="chip loc">' + n.loc + '</span>';
+  document.getElementById('nPeople').innerHTML = n.people.map(function (x) { return '<span class="chip person">' + x + '</span>'; }).join('');
   document.getElementById('noteMask').classList.add('open');
-};
+}
+window.openNote = openNote;
 
 /* ================= 渲染循环 ================= */
-const clock = new THREE.Clock();
-doorGlow.material.opacity = 0.3;
-renderer.setAnimationLoop(() => {
-  const t = clock.getElapsedTime();
+var clock = new THREE.Clock();
+renderer.setAnimationLoop(function () {
+  var t = clock.getElapsedTime();
   doorGlow.material.opacity = 0.26 + Math.sin(t * 2.2) * 0.1;
   if (state === 'exterior') camera.position.y = 2.6 + Math.sin(t * 0.8) * 0.05;
   renderer.render(scene, camera);
 });
+})();
 </script>
 </body>
 </html>
