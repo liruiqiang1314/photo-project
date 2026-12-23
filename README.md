@@ -46,7 +46,7 @@ Worker 首次运行会自动下载人脸模型（~280MB）到 `./data/models`，
 - 全站登录后才可访问；媒体文件不在公开目录，经认证后的控制器流式输出（Range 支持视频拖动）
 - MySQL **无对外端口映射**，仅容器网络内可达
 - 登录限流（IP+邮箱 5 次/分钟，登录成功自动清零失败计数）、CSRF 全表单/请求启用、上传 sha256 服务端校验
-- **分片大小限制**：单分片严格按会话 `chunk_size`（默认 5MB，`CHUNK_SIZE_MB`）校验 —— 普通片超量、最后一片超剩余量均返回 413（Content-Length 前置拒绝 + 读入后复核双层）；**单分片整体读入内存有界**（≤chunk_size），整文件从不整体入内存；**同一分片重试为覆盖写（wb）而非追加**，重试不会破坏最终 sha256；nginx `client_max_body_size 16M` 与单分片上限联动（调大 `CHUNK_SIZE_MB` 时需同步调大 nginx 限额）；单文件总上限 `MAX_UPLOAD_GB`（默认 20GB）
+- **分片大小限制**：分片接口强制要求合法 `Content-Length` —— 缺失（含 chunked transfer）或非数字返回 **411**，在读任何请求体之前拒绝（超大 body 永不进内存）；超量返回 413（普通片超 `chunk_size`、最后一片超剩余量）；**单分片整体读入内存有界**（≤chunk_size），整文件从不整体入内存；**同一分片重试为覆盖写（wb）而非追加**，重试不会破坏最终 sha256；nginx `client_max_body_size 16M` 与单分片上限联动（调大 `CHUNK_SIZE_MB` 时需同步调大 nginx 限额）；单文件总上限 `MAX_UPLOAD_GB`（默认 20GB）
 - 安全响应头：X-Frame-Options DENY / nosniff / noindex / HSTS(HTTPS 下)
 
 ## 公网部署（HTTPS）

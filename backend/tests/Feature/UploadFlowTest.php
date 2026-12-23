@@ -50,8 +50,8 @@ class UploadFlowTest extends TestCase
         $sid = $res->json('session_id');
         $this->assertEquals(1, $res->json('total_chunks'));
 
-        // 2) chunk（原始二进制）
-        $res = $this->actingAs($this->admin)->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], [], $content);
+        // 2) chunk（原始二进制，显式 Content-Length）
+        $res = $this->actingAs($this->admin)->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => strlen($content)], $content);
         $res->assertOk()->assertJson(['received' => 1]);
 
         // 3) status（断点续传查询）
@@ -79,7 +79,7 @@ class UploadFlowTest extends TestCase
         ]);
         $sid = $res->json('session_id');
         // 只传第 0 片
-        $this->actingAs($this->admin)->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], [], str_repeat('B', 1024));
+        $this->actingAs($this->admin)->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024], str_repeat('B', 1024));
         $this->actingAs($this->admin)->postJson("/uploads/{$sid}/complete")
             ->assertStatus(409)->assertJson(['error' => 'missing_chunks']);
         $this->assertDatabaseMissing('media', ['sha256' => $sha]);
@@ -123,6 +123,31 @@ class UploadFlowTest extends TestCase
         $this->actingAs($this->admin)
             ->call('PUT', "/uploads/{$sid}/chunk/2", [], [], [], ['HTTP_CONTENT_LENGTH' => 512 * 1024 + 1], str_repeat('F', 512 * 1024 + 1))
             ->assertStatus(413);
+    }
+
+    public function test_chunk_requires_content_length(): void
+    {
+        // 缺失 Content-Length（chunked transfer 等）→ 411，请求体绝不读入内存
+        $sha = str_repeat('e', 64);
+        $sid = $this->actingAs($this->admin)->postJson('/uploads/init', [
+            'name' => 'nolen.bin', 'size' => 1024, 'sha256' => $sha,
+        ])->json('session_id');
+
+        $resp = $this->actingAs($this->admin)->call(
+            'PUT', "/uploads/{$sid}/chunk/0", [], [], [],
+            ['HTTP_TRANSFER_ENCODING' => 'chunked'], // 无 Content-Length
+            'payload-without-length'
+        );
+        $resp->assertStatus(411);
+
+        // 非数字 Content-Length → 411
+        $this->actingAs($this->admin)->call(
+            'PUT', "/uploads/{$sid}/chunk/0", [], [], [],
+            ['HTTP_CONTENT_LENGTH' => 'huge'], 'x'
+        )->assertStatus(411);
+
+        // 未产生分片记录（请求体未消费）
+        $this->assertDatabaseMissing('media_chunks', ['upload_session_id' => (int) $sid]);
     }
 
     public function test_media_file_range_handling(): void

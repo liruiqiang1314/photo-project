@@ -77,7 +77,15 @@ class UploadController extends Controller
         $expected = $index === $total - 1
             ? $session->size - ($total - 1) * $session->chunk_size
             : $session->chunk_size;
-        $contentLength = (int) $request->header('Content-Length', 0);
+
+        // ---- 前置限流（在读任何 body 之前）----
+        // 必须携带合法 Content-Length：缺失（含 chunked transfer）→ 411 Length Required；
+        // 超额 → 413。缺失时长度的请求体绝不读入内存，保住"内存有界"保证。
+        $cl = $request->header('Content-Length');
+        if ($cl === null || $cl === '' || !ctype_digit(trim($cl))) {
+            abort(411, 'Content-Length required');
+        }
+        $contentLength = (int) $cl;
         abort_if($contentLength > $expected, 413, "分片超额：本片最大 {$expected} 字节");
 
         $dir = config('photo.upload_tmp') . '/' . $session->id;
@@ -86,7 +94,7 @@ class UploadController extends Controller
         }
         $path = $dir . '/' . $index . '.part';
 
-        // 上方 Content-Length 前置校验已保证单分片 <= chunk_size，此处内存占用有界
+        // 前置校验已保证 Content-Length 合法且 <= chunk_size，此处内存占用有界
         $content = $request->getContent();
         if (strlen($content) > $expected) {
             abort(413, "分片超额：本片最大 {$expected} 字节");
