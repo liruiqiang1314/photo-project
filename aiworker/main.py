@@ -246,11 +246,17 @@ def process_photo(conn, m):
     faces = get_face_model().get(small)
     for det in faces:
         person_id, _ = match_person(conn, np.asarray(det.normed_embedding, dtype=np.float32))
+        new_person = False
         if person_id is None:
             with conn.cursor() as cur:
                 cur.execute("INSERT INTO people (name, created_at) VALUES (NULL, NOW())")
                 person_id = cur.lastrowid
+                new_person = True
         fid = save_face(conn, {**m, 'media_id': m['media_id']}, small, det, person_id, frame_id=None)
+        if new_person:
+            # 新人物首张人脸即头像
+            with conn.cursor() as cur:
+                cur.execute("UPDATE people SET cover_face_id=%s WHERE id=%s AND cover_face_id IS NULL", (fid, person_id))
         link_media_person(conn, m['media_id'], person_id, fid, frame_id=None)
 
 
@@ -368,11 +374,16 @@ def process_video(conn, m):
         small = cv2.resize(img, None, fx=scale, fy=scale) if scale < 1 else img
         for det in model.get(small):
             person_id, _ = match_person(conn, np.asarray(det.normed_embedding, dtype=np.float32))
+            new_person = False
             if person_id is None:
                 with conn.cursor() as cur:
                     cur.execute("INSERT INTO people (name, created_at) VALUES (NULL, NOW())")
                     person_id = cur.lastrowid
+                new_person = True
             fid = save_face(conn, m, small, det, person_id, frame_id=frame_id)
+            if new_person:
+                with conn.cursor() as cur:
+                    cur.execute("UPDATE people SET cover_face_id=%s WHERE id=%s AND cover_face_id IS NULL", (fid, person_id))
             # 关键规则：每一帧识别到的全部人物都关联到该视频
             link_media_person(conn, m['media_id'], person_id, fid, frame_id=frame_id)
 

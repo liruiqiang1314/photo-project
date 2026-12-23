@@ -84,6 +84,48 @@ class AuthAndNoteTest extends TestCase
             ->assertOk()->assertJsonFragment(['title' => '宝宝第一次站稳']);
     }
 
+    public function test_people_avatar_fallbacks(): void
+    {
+        $user = User::factory()->create();
+        $media = Media::create([
+            'user_id' => $user->id, 'type' => 'photo', 'name' => 'f.jpg', 'size' => 1,
+            'sha256' => str_repeat('a', 64), 'original_path' => 'originals/2026/01/f.jpg', 'status' => 'done',
+        ]);
+
+        // 1) 有 cover_face_id + thumb_path → 显示 <img> 头像（URL 可访问）
+        $p1 = Person::create(['name' => '有图', 'cover_face_id' => null]);
+        Face::create(['media_id' => $media->id, 'person_id' => $p1->id, 'thumb_path' => 'derived/faces/2026/01/1.jpg', 'vec' => str_repeat('v', 512)]);
+        $p1->update(['cover_face_id' => 1]);
+        $resp = $this->actingAs($user)->get('/people')->assertOk();
+        $resp->assertSee(route('face.thumb', 1), false);
+
+        // 头像 URL 可访问（文件真实存在于测试媒体根）
+        @mkdir(config('photo.media_root') . '/derived/faces/2026/01', 0777, true);
+        file_put_contents(config('photo.media_root') . '/derived/faces/2026/01/1.jpg', 'jpegdata');
+        $this->actingAs($user)->get('/faces/1/thumb')
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        // 2) cover_face_id 为 NULL 但存在最新 face.thumb → 回退显示（存量数据场景）
+        $p2 = Person::create(['name' => null]);   // 未命名，无 cover
+        Face::create(['media_id' => $media->id, 'person_id' => $p2->id, 'thumb_path' => 'derived/faces/2026/01/2.jpg', 'vec' => str_repeat('w', 512)]);
+        file_put_contents(config('photo.media_root') . '/derived/faces/2026/01/2.jpg', 'jpegdata2');
+        $resp = $this->actingAs($user)->get('/people')->assertOk();
+        $resp->assertSee('/faces/2/thumb', false);   // 回退取到该人物最新人脸缩略图
+        $resp->assertSee('未命名人物', false);
+        $this->actingAs($user)->get('/faces/2/thumb')->assertOk();
+
+        // 3) 完全无人脸数据 → 问号占位（真实缺图，不伪造）
+        $p3 = Person::create(['name' => null]);
+        $resp = $this->actingAs($user)->get('/people')->assertOk();
+        $this->assertStringContainsString('avatar g4', $resp->getContent());
+
+        // 4) 人物页面永不 500：thumb_path 指向不存在文件时页面仍 200（img 请求才 404）
+        $p4 = Person::create(['name' => '坏路径']);
+        Face::create(['media_id' => $media->id, 'person_id' => $p4->id, 'thumb_path' => 'derived/faces/nowhere.jpg', 'vec' => str_repeat('u', 512)]);
+        $this->actingAs($user)->get('/people')->assertOk();
+        $this->actingAs($user)->get('/faces/' . Face::where('thumb_path', 'derived/faces/nowhere.jpg')->value('id') . '/thumb')->assertNotFound();
+    }
+
     public function test_media_show_edge_cases(): void
     {
         $user = User::factory()->create();
