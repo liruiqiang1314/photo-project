@@ -30,6 +30,7 @@ class AuthController extends Controller
         }
         RateLimiter::hit($key, 60);
         if (Auth::attempt($data, $request->boolean('remember'))) {
+            RateLimiter::clear($key); // 登录成功即清除失败计数，避免误伤后续正常登录
             $request->session()->regenerate();
             return redirect()->intended(route('vr'));
         }

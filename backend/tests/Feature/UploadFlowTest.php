@@ -125,9 +125,58 @@ class UploadFlowTest extends TestCase
             ->assertStatus(413);
     }
 
+    public function test_media_file_range_handling(): void
+    {
+        // 准备一个已入库媒体（内容 10 字节）
+        $content = 'ABCDEFGHIJ';
+        $sha = hash('sha256', $content);
+        $this->actingAs($this->admin)->postJson('/uploads/init', [
+            'name' => 'range.txt', 'size' => strlen($content), 'sha256' => $sha,
+        ]);
+        $sid = \App\Models\UploadSession::where('sha256', $sha)->first()->id;
+        $this->actingAs($this->admin)->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 10], $content);
+        $mediaId = $this->actingAs($this->admin)->postJson("/uploads/{$sid}/complete")->json('media_id');
+
+        // 正常区间
+        $resp = $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=2-5']);
+        $resp->assertStatus(206);
+        $this->assertEquals('CDEF', $resp->streamedContent());
+        $this->assertEquals('bytes 2-5/10', $resp->headers->get('Content-Range'));
+
+        // 开区间到末尾
+        $resp = $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=7-']);
+        $resp->assertStatus(206);
+        $this->assertEquals('HIJ', $resp->streamedContent());
+        $this->assertEquals('bytes 7-9/10', $resp->headers->get('Content-Range'));
+
+        // 后缀区间 bytes=-3
+        $resp = $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=-3']);
+        $resp->assertStatus(206);
+        $this->assertEquals('HIJ', $resp->streamedContent());
+
+        // start 越界（size=10，start=10）→ 416 + bytes */10
+        $resp = $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=10-']);
+        $resp->assertStatus(416);
+        $this->assertEquals('bytes */10', $resp->headers->get('Content-Range'));
+
+        // 反向区间 start>end → 416
+        $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=5-2'])
+            ->assertStatus(416);
+
+        // start 越界的闭区间 → 416
+        $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file", [], [], [], ['HTTP_RANGE' => 'bytes=99-100'])
+            ->assertStatus(416);
+
+        // 无 Range → 200 全量
+        $resp = $this->actingAs($this->admin)->call('GET', "/media/{$mediaId}/file");
+        $resp->assertStatus(200);
+        $this->assertEquals('ABCDEFGHIJ', $resp->streamedContent());
+    }
+
     public function test_retry_same_chunk_overwrites_not_appends(): void
     {
-        // 断点重试语义：同一 index 重复上传必须覆盖而非追加，否则最终 sha256 必然失败
+        // 断点重试语义：同一 index 重复上传必须覆盖而非追加，否则最终 sha256 必然失败。
+        // 纯 HTTP 流程 + 数据库断言，不直接访问磁盘路径，避免测试/容器挂载路径干扰。
         $size = 1024 * 1024 * 2; // 2MB，1MB 分片 → 2 片
         $c0 = str_repeat('A', 1024 * 1024);
         $c1 = str_repeat('B', 1024 * 1024);
@@ -136,23 +185,30 @@ class UploadFlowTest extends TestCase
             'name' => 'retry.bin', 'size' => $size, 'sha256' => $sha,
         ])->json('session_id');
 
-        // 首传分片 0，随后模拟网络抖动重试同一 index（再传 2 次）
-        foreach ([1, 2, 3] as $attempt) {
-            $this->actingAs($this->admin)
-                ->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c0)
-                ->assertOk();
-        }
+        // 同一 index 传两次（模拟网络抖动重试）
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c0)
+            ->assertOk();
+        $this->actingAs($this->admin)
+            ->call('PUT', "/uploads/{$sid}/chunk/0", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c0)
+            ->assertOk();
+
+        // 重试后分片记录大小不变（若为追加会变成 2MB），且 received 不重复
+        $chunkSize = \App\Models\MediaChunk::where('upload_session_id', $sid)->where('chunk_index', 0)->value('size');
+        $this->assertEquals(1024 * 1024, $chunkSize);
+        $this->actingAs($this->admin)->getJson("/uploads/{$sid}/status")
+            ->assertOk()->assertJson(['received' => [0]]);
+
+        // 传完剩余分片并 complete：若 chunk0 被追加，拼装文件将超源大小并 sha_mismatch
         $this->actingAs($this->admin)
             ->call('PUT', "/uploads/{$sid}/chunk/1", [], [], [], ['HTTP_CONTENT_LENGTH' => 1024 * 1024], $c1)
             ->assertOk();
-
-        // complete 应成功（若 chunk0 被追加 3 次，拼装文件将超源大小并 sha_mismatch）
         $this->actingAs($this->admin)->postJson("/uploads/{$sid}/complete")
             ->assertOk()->assertJson(['ok' => true]);
 
-        // 服务端文件字节数 == 宣称大小 == 2MB（追加的话会是 4MB）
+        // 入库记录的 size == 宣称大小（追加的话 sha 校验会在 complete 直接失败）
         $media = \App\Models\Media::where('sha256', $sha)->first();
         $this->assertNotNull($media);
-        $this->assertEquals($size, filesize(rtrim(config('photo.media_root'), '/') . '/' . $media->original_path));
+        $this->assertEquals($size, $media->size);
     }
 }
