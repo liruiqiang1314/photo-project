@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>图书馆大厅 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="library-exterior.html">图书馆</a>
+    <a href="timeline.html">时间线(管理)</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="scene">
+    <div class="hall">
+      <div class="hall-lamp"></div>
+      <div class="floor-light"></div>
+      <div class="hall-rows">
+        <!-- 最远一排（不可点，营造纵深） -->
+        <div class="hrow far">
+          <div class="hshelf"><div class="spine g1"></div><div class="spine g4"></div><div class="spine g7"></div><div class="spine g10"></div><div class="spine g2"></div><div class="spine g5"></div><div class="spine g8"></div></div>
+          <div class="hshelf"><div class="spine g3"></div><div class="spine g6"></div><div class="spine g9"></div><div class="spine g1"></div><div class="spine g4"></div><div class="spine g7"></div><div class="spine g10"></div></div>
+        </div>
+        <!-- 中间一排（可点） -->
+        <div class="hrow mid clickable hotspot" onclick="location.href='shelf.html'">
+          <span class="hlabel">📍 地点书架 · 点击走近</span>
+          <div class="hshelf"><div class="spine g7"></div><div class="spine g1"></div><div class="spine g4"></div><div class="spine g2"></div><div class="spine g8"></div><div class="spine g5"></div></div>
+          <div class="hshelf"><div class="spine g6"></div><div class="spine g3"></div><div class="spine g9"></div><div class="spine g7"></div><div class="spine g1"></div><div class="spine g4"></div></div>
+        </div>
+        <!-- 最近一排（可点） -->
+        <div class="hrow near clickable hotspot" onclick="location.href='shelf.html'">
+          <span class="hlabel">📅 年份书架 · 点击走近</span>
+          <div class="hshelf"><div class="spine g5"></div><div class="spine g10"></div><div class="spine g6"></div><div class="spine g3"></div><div class="spine g8"></div><div class="spine g9"></div></div>
+          <div class="hshelf"><div class="spine g2"></div><div class="spine g7"></div><div class="spine g1"></div><div class="spine g4"></div><div class="spine g6"></div><div class="spine g3"></div></div>
+          <div class="hshelf"><div class="spine g8"></div><div class="spine g5"></div><div class="spine g10"></div><div class="spine g2"></div><div class="spine g9"></div><div class="spine g7"></div></div>
+        </div>
+      </div>
+    </div>
+    <a class="crumb" href="library-exterior.html">← 退回大门</a>
+    <div class="hint">🏛️ 点击任意一排书架，走近细看</div>
+  </div>
+  <div class="proto-note">🟡 原型说明：<b>大厅</b>（纯 CSS 纵深感：暖色顶灯、地面光斑、三排书架由远及近逐渐放大变亮）。远排仅装饰；中/近排可点击 → 进入<a href="shelf.html">书架近景</a>。<b>手机 fallback：纵深场景自动变为纵向书架列表</b>（可滚动），保留点击动线。</div>
+</div>
+
+<nav class="bottom-nav">
+  <a class="active" href="library-exterior.html"><span class="ico">📚</span>图书馆</a>
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>

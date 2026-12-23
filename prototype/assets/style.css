@@ -233,3 +233,155 @@ code { background: #eef1f5; padding: 1px 6px; border-radius: 6px; font-size: 12.
 .chip.person { background: #e8f0fe; color: var(--brand2); }
 .chip.loc { background: #e7f6ec; color: var(--ok); }
 .chip.ai { background: #fdf3e3; color: var(--warn); }
+
+/* ===== 空间动线场景（纯 CSS 透视，无 WebGL） ===== */
+.scene {
+  position: relative; height: calc(100vh - 130px); min-height: 460px; max-height: 720px;
+  border-radius: 14px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 14px;
+}
+.hotspot { cursor: pointer; }
+.hint {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  background: rgba(0,0,0,.55); color: #fff; font-size: 13px;
+  padding: 7px 16px; border-radius: 999px; white-space: nowrap; animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:.85} 50%{opacity:.45} }
+.crumb { position: absolute; top: 12px; left: 12px; z-index: 5; }
+.crumb a { background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+
+/* --- 1) 图书馆外景（大门） --- */
+.ext-sky { position: absolute; inset: 0; background: linear-gradient(#a8c8ec 0%, #d8e6f4 55%, #e8dfd0 55.5%, #d9cdb8 100%); }
+.ext-building {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: min(92%, 640px); height: 72%;
+  background: linear-gradient(#e8ddc8, #d8c9ad); border-radius: 8px 8px 0 0;
+  box-shadow: 0 0 40px rgba(0,0,0,.12); border: 1px solid #c9b892;
+}
+.ext-roof { position: absolute; left: -4%; right: -4%; top: -26px; height: 26px; background: linear-gradient(#8a6d45, #6f5636); border-radius: 4px 4px 0 0; }
+.ext-cols { position: absolute; top: 12%; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 6%; }
+.ext-col { width: 34px; background: linear-gradient(90deg,#cbbfa2,#efe6d2 35%,#cbbfa2); border-radius: 3px; }
+.ext-sign {
+  position: absolute; top: 4%; left: 50%; transform: translateX(-50%);
+  background: #6f5636; color: #f5ecd8; font-weight: 700; letter-spacing: 6px;
+  padding: 8px 26px; border-radius: 6px; font-size: 16px;
+}
+.ext-doorzone { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 34%; height: 52%; display: flex; gap: 6px; align-items: flex-end; padding-bottom: 0; }
+.ext-door {
+  flex: 1; height: 100%; border-radius: 60px 8px 0 0; position: relative;
+  background: linear-gradient(#7a5a34, #5d4326); border: 3px solid #4a351d; border-bottom: none;
+  box-shadow: inset 0 0 24px rgba(0,0,0,.45), 0 0 34px rgba(255, 214, 120, .0);
+  transition: box-shadow .25s, transform .25s;
+}
+.ext-doorzone:hover .ext-door { box-shadow: inset 0 0 24px rgba(0,0,0,.3), 0 0 44px rgba(255, 214, 120, .85); transform: translateY(-4px); }
+.ext-door .knob { position: absolute; top: 48%; width: 10px; height: 10px; border-radius: 50%; background: #d9b25f; }
+.ext-door.l .knob { right: 12px; } .ext-door.r .knob { left: 12px; }
+.ext-door .glow { position: absolute; inset: 14px 10px 0; border-radius: 50px 6px 0 0; background: linear-gradient(rgba(255,224,150,.28), rgba(255,224,150,.05)); }
+.ext-steps { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 46%; height: 7%; background: linear-gradient(#e6dcc8,#cfc2a6); border-radius: 4px 4px 0 0; }
+
+/* --- 2) 图书馆大厅（纵深多排书架） --- */
+.hall {
+  position: absolute; inset: 0;
+  background: linear-gradient(#3c3428 0%, #4a4034 42%, #6b5c44 43%, #8c7a5c 100%);
+}
+.hall .floor-light {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 70%; height: 55%; background: radial-gradient(ellipse at 50% 0%, rgba(255,230,170,.22), transparent 70%);
+}
+.hall-rows { position: absolute; inset: 0; }
+.hrow { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 2.2%; align-items: flex-end; }
+.hrow .hshelf {
+  position: relative; background: linear-gradient(#7b5a38, #5f4429); border: 1px solid #46321f;
+  border-radius: 3px; box-shadow: 0 10px 22px rgba(0,0,0,.4); overflow: hidden;
+  display: flex; gap: 3px; padding: 5px 6px 7px; align-items: stretch;
+}
+.hrow .hshelf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 3px; background: #3c2b18; }
+.hrow .spine { flex: 1; border-radius: 2px 2px 0 0; opacity: .95; }
+.hrow.far  { bottom: 58%; width: 44%; height: 15%; filter: brightness(.72) blur(.4px); }
+.hrow.mid  { bottom: 38%; width: 66%; height: 22%; filter: brightness(.86); }
+.hrow.near { bottom: 10%; width: 92%; height: 32%; }
+.hrow .hlabel {
+  position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,.55); color: #f0e6cf; font-size: 12px; padding: 3px 12px; border-radius: 999px; white-space: nowrap;
+}
+.hrow.near .hlabel { top: -30px; font-size: 13px; }
+.hrow.clickable .hshelf { transition: transform .2s, box-shadow .2s; }
+.hrow.clickable:hover .hshelf { transform: translateY(-5px) scale(1.015); box-shadow: 0 16px 30px rgba(0,0,0,.5), 0 0 30px rgba(255,224,150,.35); }
+.hall-lamp { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); width: 60%; height: 10%; background: radial-gradient(ellipse at center, rgba(255,232,180,.35), transparent 70%); }
+/* 手机 fallback：纵深改为纵向卡片列表 */
+@media (max-width: 719px) {
+  .hall { background: linear-gradient(#3c3428, #6b5c44); }
+  .hrow { position: static; transform: none; width: auto !important; height: auto !important; flex-direction: column; gap: 10px; padding: 12px; }
+  .hall-rows { position: relative; inset: auto; overflow-y: auto; height: 100%; }
+  .hrow .hshelf { width: 100% !important; height: 64px !important; filter: none !important; }
+  .hrow .hlabel { position: static; transform: none; align-self: flex-start; }
+}
+
+/* --- 3) 书架近景 --- */
+.shelf-scene {
+  position: absolute; inset: 0;
+  background: linear-gradient(#4a4034, #7a684d 40%, #9c8767 41%, #b49b76 100%);
+}
+.shelf-unit {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 8%;
+  width: min(94%, 860px); height: 78%;
+  background: linear-gradient(#8a6540, #6b4c2e); border: 2px solid #4c3620; border-radius: 6px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.45); padding: 10px 14px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.shelf-board { position: relative; flex: 1; display: flex; gap: 6px; align-items: flex-end; padding-bottom: 6px; }
+.shelf-board::after { content: ""; position: absolute; left: -6px; right: -6px; bottom: 0; height: 8px; background: linear-gradient(#5d4326, #46321d); border-radius: 2px; box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+.spine {
+  flex: 0 0 auto; position: relative; cursor: pointer;
+  writing-mode: vertical-rl; text-orientation: upright;
+  color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  padding: 14px 0; text-align: left; text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  border-radius: 3px 3px 0 0; box-shadow: 2px 0 6px rgba(0,0,0,.3);
+  transition: transform .18s;
+  display: flex; align-items: center; justify-content: flex-start; gap: 4px;
+}
+.spine:hover { transform: translateY(-10px); box-shadow: 2px 12px 16px rgba(0,0,0,.4), 0 0 22px rgba(255,224,150,.4); }
+.spine .sv { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-size: 10px; background: rgba(0,0,0,.5); border-radius: 4px; padding: 0 4px; writing-mode: horizontal-tb; }
+.spine .sc { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 10px; opacity: .9; writing-mode: horizontal-tb; }
+
+/* --- 4) 翻书阅读 --- */
+.reader-stage { perspective: 1600px; position: relative; }
+.book-center { position: relative; width: min(100%, 760px); margin: 0 auto; }
+.book-spine-shadow { position: absolute; left: 50%; top: 0; bottom: 0; width: 40px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(0,0,0,.18) 45%, rgba(0,0,0,.22) 50%, rgba(0,0,0,.18) 55%, transparent); z-index: 3; pointer-events: none; border-radius: 4px; }
+.book-cover, .book-spread { display: flex; gap: 0; position: relative; transform: rotateX(4deg); transform-style: preserve-3d; border-radius: 6px; box-shadow: 0 20px 44px rgba(0,0,0,.3); }
+.book-cover { background: linear-gradient(135deg, #8b3a4a, #5d2334); color: #f7e9d2; height: 400px; cursor: pointer; align-items: center; justify-content: center; flex-direction: column; }
+.book-cover .ct { font-size: 26px; font-weight: 800; letter-spacing: 4px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.book-cover .cs { margin-top: 10px; font-size: 14px; opacity: .85; letter-spacing: 2px; }
+.page3d { flex: 1; background: linear-gradient(#fffdf6, #f7f2e4); border-right: 1px solid #e6ddc8; padding: 14px 12px 30px; min-height: 340px; position: relative; }
+.page3d.left { border-radius: 10px 0 0 10px; transform-origin: right center; }
+.page3d.right { border-radius: 0 10px 10px 0; transform-origin: left center; border-right: none; border-left: 1px solid #e6ddc8; }
+.page-photo { position: relative; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden; cursor: zoom-in; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+.page-photo .dur { position: absolute; right: 6px; bottom: 6px; font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 4px; }
+.page-photo .pnote { position: absolute; left: 6px; bottom: 6px; font-size: 11px; background: rgba(59,130,246,.92); color: #fff; padding: 2px 8px; border-radius: 999px; }
+.page-cap { font-size: 12px; color: var(--ink2); margin-top: 8px; text-align: center; }
+.pageno { position: absolute; bottom: 8px; right: 12px; font-size: 11px; color: #b9b2a2; }
+.flipper {
+  position: absolute; top: 0; bottom: 0; width: 50%; z-index: 6; transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.4,.05,.35,1); pointer-events: none;
+}
+.flipper .face { position: absolute; inset: 0; backface-visibility: hidden; background: linear-gradient(#fffdf6,#f7f2e4); border-radius: 0 10px 10px 0; overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+.flipper .face.back { transform: rotateY(180deg); border-radius: 10px 0 0 10px; }
+.flipper.from-right { left: 50%; transform-origin: left center; }
+.flipper.from-right.turn { transform: rotateY(-172deg); }
+.flipper.from-left { left: 0; transform-origin: right center; }
+.flipper.from-left.turn { transform: rotateY(172deg); }
+.book-toolbar { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 14px 0 2px; flex-wrap: wrap; }
+.drag-hint { font-size: 12px; color: var(--ink2); }
+@media (max-width: 719px) {
+  .book-cover { height: 300px; }
+  .book-spread { flex-direction: column; transform: none; }
+  .page3d.left, .page3d.right { border-radius: 10px; border: none; min-height: auto; }
+  .book-spine-shadow { display: none; }
+  .flipper { display: none; }
+}
+
+/* 备注弹层（点照片打开） */
+.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+.modal-mask.open { display: flex; }
+.modal-card { background: var(--card); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 82vh; overflow-y: auto; }
+@media (min-width: 720px) { .modal-mask { align-items: center; } .modal-card { border-radius: 16px; } }
+.modal-close { float: right; border: none; background: #eef1f5; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; cursor: pointer; }

@@ -3,48 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>photo-project · 原型总览</title>
+<title>photo-project · 原型入口</title>
 <link rel="stylesheet" href="assets/style.css">
+<meta http-equiv="refresh" content="2.5;url=library-exterior.html">
 </head>
 <body>
-<header class="topbar"><span class="logo">📷 photo-project · 原型评审</span></header>
-<div class="container">
-  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。确认后才进入正式开发。窄屏查看 = 手机公网访问效果；拉宽窗口 = 桌面布局。<br>📌 <b>双入口定位</b>：<b>时间线是默认管理入口</b>（浏览/上传/管理），<b>图书馆是沉浸式浏览入口</b>（书架→翻开相册，CSS 3D 轻量实现，无 WebGL）。</div>
-
-  <div class="cols two">
-    <div class="card">
-      <h2>前端原型页面</h2>
-      <table>
-        <tr><th>页面</th><th>展示重点</th></tr>
-        <tr><td><a href="login.html">登录页</a></td><td>唯一账号、HTTPS/限流约定</td></tr>
-        <tr><td><a href="timeline.html">时间线相册</a> ⭐默认入口</td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
-        <tr><td><a href="library.html">图书馆书架</a> · 沉浸式入口</td><td>CSS 3D 书架、年份/地点/人物分区、书本封面/书名/数量/进入按钮、书架/网格/列表三模式</td></tr>
-        <tr><td><a href="album-book.html">翻开相册 + 照片备注面板</a></td><td>点书翻阅（翻页/网格双模式）、视频▶角标、返回书架；标题/备注/标签/地点/人物/编辑状态</td></tr>
-        <tr><td><a href="upload.html">批量上传队列 + 进度</a></td><td>多文件队列、弱网分片、重复提示、视频后续处理链路</td></tr>
-        <tr><td><a href="people.html">人物相册</a></td><td>人脸聚类结果、命名/合并、未命名人物</td></tr>
-        <tr><td><a href="media-detail.html">媒体详情（视频示例）</a></td><td>自适应抽帧时间轴（5–10s + 场景变化补帧）、逐帧人物关联、原/派生文件分离</td></tr>
-        <tr><td><a href="tasks.html">处理任务状态</a></td><td>单任务队列、处理流水四阶段、失败重试、历史回溯耗时</td></tr>
-        <tr><td><a href="settings.html">设置页</a></td><td>存储布局、抽帧间隔、聚类阈值、并发=1</td></tr>
-      </table>
-    </div>
-    <div class="card">
-      <h2>后端设计材料</h2>
-      <table>
-        <tr><th>文档</th><th>内容</th></tr>
-        <tr><td><a href="backend.html">backend.html（可预览图表）</a></td><td>系统架构图、上传→处理数据流图、ER 模型图、模块边界、API 草案</td></tr>
-        <tr><td><a href="docs/backend-design.md">docs/backend-design.md</a></td><td>同一份内容的 Markdown/Mermaid 源码版</td></tr>
-      </table>
-      <h3 style="margin-top:14px;">关键设计约束（已在原型中体现）</h3>
-      <ul class="muted" style="line-height:1.9; padding-left:18px;">
-        <li>PHP 8 + Laravel + MySQL + Docker + Python AI Worker</li>
-        <li>视频自适应抽帧（5–10s 基础间隔，场景变化自动补帧，可高精度重分析），所有出现人物关联到视频</li>
-        <li>2核4G 单任务队列，串行处理</li>
-        <li>原文件 originals/ 与派生文件 derived/ 分离</li>
-        <li>图书馆书架：CSS 3D + 普通 HTML，无 WebGL；手机优先，提供网格/列表备用模式</li>
-        <li>照片备注：AI 草稿 → 人工确认三态，反哺地点书架与筛选</li>
-      </ul>
-    </div>
+<header class="topbar">
+  <span class="logo">📷 photo-project · 原型</span>
+  <nav><a href="overview.html">原型总览</a></nav>
+</header>
+<div class="container" style="max-width:560px; padding-top:8vh;">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:46px;">🏛️</div>
+    <h2 style="margin:8px 0 4px;">正在走进照片图书馆…</h2>
+    <p class="muted">2.5 秒后自动进入<b>图书馆外景</b>（沉浸式浏览动线首站）</p>
+    <a class="btn block" href="library-exterior.html" style="margin-top:14px;">🚪 立即点击进入大门</a>
   </div>
+
+  <div class="card">
+    <h2>空间动线（全部可点击演示）</h2>
+    <table>
+      <tr><th>1️⃣</th><td><a href="library-exterior.html" style="color:var(--brand2);">图书馆外景</a></td><td>全屏门厅，点击大门</td></tr>
+      <tr><th>2️⃣</th><td><a href="library-hall.html" style="color:var(--brand2);">大厅</a></td><td>纵深多排书架，点击走近某排</td></tr>
+      <tr><th>3️⃣</th><td><a href="shelf.html" style="color:var(--brand2);">书架近景</a></td><td>竖立书脊，点击一本书</td></tr>
+      <tr><th>4️⃣</th><td><a href="book-reader.html" style="color:var(--brand2);">翻书阅读</a></td><td>封面+左右页+3D翻页+拖拽，点照片开备注面板</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>入口定位</h2>
+    <p class="muted" style="line-height:1.9;">
+      📚 <b>图书馆动线</b>（本入口）：沉浸式浏览，大门→大厅→书架→翻书。<br>
+      🖼️ <a href="timeline.html" style="color:var(--brand2);">时间线</a>：仍是<b>默认管理入口</b>（浏览/上传/管理）。<br>
+      📋 <a href="overview.html" style="color:var(--brand2);">原型总览</a>：全部页面清单与后端设计材料。
+    </p>
+  </div>
+  <div class="proto-note">🟡 仅静态/交互原型，未修改 Laravel 业务逻辑。旧版卡片式 <a href="library.html">library.html</a> / <a href="album-book.html">album-book.html</a> 保留作对比，已由本动线取代。</div>
 </div>
 </body>
 </html>

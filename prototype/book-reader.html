@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>翻阅相册 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="library-exterior.html">图书馆</a>
+    <a href="timeline.html">时间线(管理)</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：<b>真实书本阅读</b>。先点封面翻开书 → 左右双页 + 页码；<b>下一页有 CSS 3D 翻页动效</b>，支持按钮点击 / 书页区域拖拽（松手超过 50px 触发）；照片带 📝 角标表示<b>有备注</b>，点照片弹出<b>备注面板</b>；视频带 ▶ 时长角标。手机窄屏自动改单页上下排布（翻页动效降级为滑动淡入，即简化 fallback）。</div>
+
+  <div class="row spread" style="margin-bottom:12px;">
+    <div>
+      <div style="font-weight:700; font-size:16px;">📖 「宝宝」专辑</div>
+      <a class="muted" href="shelf.html" style="color:var(--brand2);">← 放回书架</a>
+    </div>
+    <span class="badge info">964 张照片 · 120 个视频</span>
+  </div>
+
+  <div class="reader-stage" id="stage">
+    <div class="book-center" id="bookCenter">
+      <div class="book-spine-shadow"></div>
+      <!-- 封面 -->
+      <div class="book-cover hotspot" id="cover">
+        <div class="ct">宝 贝 的 第 一 年</div>
+        <div class="cs">2026 · photo-project 相册</div>
+      </div>
+      <!-- 内页（JS 渲染） -->
+      <div class="book-spread" id="spread" style="display:none;"></div>
+    </div>
+    <div class="book-toolbar" id="toolbar" style="display:none;">
+      <button class="btn secondary" id="prevBtn">◀ 上一页</button>
+      <span class="muted" id="pageInfo">第 2–3 页 / 共 8 页（含封面）</span>
+      <button class="btn" id="nextBtn">下一页 ▶</button>
+      <span class="drag-hint">👉 也可按住书页左右拖拽翻页</span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h2>本页出现人物（自适应抽帧识别）</h2>
+    <div class="row" style="gap:14px;">
+      <div style="text-align:center;"><div class="avatar sm g6">👶</div><div class="muted" style="font-size:11px;margin-top:4px;">宝宝</div></div>
+      <div style="text-align:center;"><div class="avatar sm g3">👩</div><div class="muted" style="font-size:11px;margin-top:4px;">老婆</div></div>
+      <span class="badge">来自 5–10s 自适应抽帧 + 场景变化补帧，全部关联到视频</span>
+    </div>
+  </div>
+</div>
+
+<!-- 备注弹层 -->
+<div class="modal-mask" id="noteMask">
+  <div class="modal-card note-panel">
+    <button class="modal-close" onclick="closeNote()">✕</button>
+    <div class="nhead">
+      <span class="ntitle" id="nTitle">—</span>
+      <span class="badge" id="nState">已人工确认</span>
+    </div>
+    <div class="nbody" id="nBody">—</div>
+    <div style="margin-top:10px;"><span class="muted">标签：</span><span id="nTags"></span></div>
+    <div style="margin-top:6px;"><span class="muted">地点：</span><span id="nLoc"></span></div>
+    <div style="margin-top:6px;"><span class="muted">人物：</span><span id="nPeople"></span></div>
+    <div class="row" style="margin-top:14px; gap:8px;">
+      <button class="btn" style="padding:7px 16px;">✏️ 编辑备注</button>
+      <button class="btn secondary" style="padding:7px 16px;">🤖 AI 重新生成草稿</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a class="active" href="library-exterior.html"><span class="ico">📚</span>图书馆</a>
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+
+<script>
+/* ===== 翻书原型逻辑（纯演示） ===== */
+const PHOTOS = [
+  { id:'p1', g:'g6', video:'▶ 02:14', cap:'2026-11-08 · 第一次自己站稳', note:{
+    t:'宝宝第一次自己站稳', s:'已人工确认',
+    b:'今天下午宝宝扶着沙发自己站起来了，站了大概五秒，全家人都在旁边鼓掌。这是她迈向走路的第一步！',
+    tags:['里程碑','家庭日常','2026-11'], loc:'📍 杭州 · 家 · 客厅（GPS+备注）',
+    people:['👶 宝宝：画面中央，第一次站立','👩 老婆：右侧扶防，给予鼓励'] } },
+  { id:'p2', g:'g8', cap:'2026-11-08 · 客厅爬行垫上', note:{
+    t:'爬行垫上的下午', s:'AI 草稿',
+    b:'宝宝在爬行垫上练习爬行，妈妈在旁边陪伴，阳光从窗户洒进来。',
+    tags:['日常','午后'], loc:'📍 杭州 · 家 · 客厅', people:['👶 宝宝','👩 老婆'] } },
+  { id:'p3', g:'g1', cap:'2026-11-15 · 全家福', note:{
+    t:'十一月全家福', s:'已人工确认',
+    b:'周末去公园拍的每月一张全家福，宝宝笑得很开心。',
+    tags:['全家福','每月一拍'], loc:'📍 杭州 · 城北公园', people:['👶 宝宝','👩 老婆','👨 我'] } },
+  { id:'p4', g:'g3', cap:'2026-11-20 · 外婆来家里', note:{
+    t:'外婆来啦', s:'编辑中',
+    b:'外婆从乡下过来，带了好多土特产，宝宝一直盯着外婆看。',
+    tags:['亲人','探望'], loc:'📍 杭州 · 家', people:['👶 宝宝','👩‍🦳 妈妈'] } },
+  { id:'p5', g:'g10', video:'▶ 00:47', cap:'2026-11-22 · 洗澡时的笑声', note:{
+    t:'最爱洗澡', s:'已人工确认',
+    b:'宝宝最近特别喜欢洗澡，一碰到水就咯咯笑，录了这段视频。',
+    tags:['日常','可爱'], loc:'📍 杭州 · 家 · 浴室', people:['👶 宝宝'] } },
+  { id:'p6', g:'g4', cap:'2026-11-28 · 满月酒回请', note:{
+    t:'满月酒回请宴', s:'AI 草稿',
+    b:'亲戚朋友们齐聚一堂，宝宝被轮流抱来抱去，全程很乖。',
+    tags:['宴席','亲戚'], loc:'📍 杭州 · 饭店', people:['👶 宝宝','👩 老婆','👨 我','👨 爸爸'] } },
+];
+// 3 个跨页，每跨 2 页；index 0..2
+let idx = -1;          // -1 = 封面
+let animating = false;
+const spreadEl = document.getElementById('spread');
+const coverEl  = document.getElementById('cover');
+const stageEl  = document.getElementById('stage');
+const isMobile = () => window.innerWidth < 720;
+
+function photoHTML(p, side){
+  const badge = p.video
+    ? `<span class="dur">${p.video}</span>`
+    : `<span class="pnote">📝 备注</span>`;
+  return `<a class="page-photo ${p.g}" onclick="openNote('${p.id}');return false;" href="javascript:void(0)">
+            ${badge}${p.video?'<span class="pnote" style="left:auto;right:52px;">📝</span>':''}</a>
+          <div class="page-cap">${p.cap}</div>
+          <span class="pageno">${side}</span>`;
+}
+function render(){
+  if (idx === -1){ coverEl.style.display='flex'; spreadEl.style.display='none'; return; }
+  coverEl.style.display='none'; spreadEl.style.display='flex';
+  const L = PHOTOS[idx*2], R = PHOTOS[idx*2+1];
+  const pg = 2 + idx*2;
+  document.getElementById('pageInfo').textContent =
+    `第 ${pg}–${pg+1} 页 / 共 8 页（含封面）`;
+  spreadEl.innerHTML =
+    `<div class="page3d left">${photoHTML(L,'第 '+pg+' 页')}</div>
+     <div class="book-spine-shadow"></div>
+     <div class="page3d right">${photoHTML(R,'第 '+(pg+1)+' 页')}</div>`;
+}
+function flip(dir){ // dir: 1 下一页, -1 上一页
+  if (animating) return;
+  const target = idx + dir;
+  if (target < -1 || target > 2) return;
+  if (isMobile()){ idx = target; spreadEl.style.opacity=0;
+    render(); spreadEl.style.transition='opacity .25s'; requestAnimationFrame(()=>spreadEl.style.opacity=1); return; }
+  if (idx === -1 && dir === 1){          // 封面翻开
+    animating = true;
+    coverEl.style.transition = 'transform .8s cubic-bezier(.4,.05,.35,1), opacity .8s';
+    coverEl.style.transformOrigin = 'left center';
+    coverEl.style.transform = 'perspective(1600px) rotateY(-165deg)';
+    setTimeout(()=>{ render(); coverEl.style.display='none'; coverEl.style.transform=''; animating=false; }, 620);
+    return;
+  }
+  animating = true;
+  const f = document.createElement('div');
+  f.className = 'flipper ' + (dir===1 ? 'from-right' : 'from-left');
+  const pg = 2 + (dir===1 ? idx : idx-1)*2;
+  const face = dir===1 ? PHOTOS[idx*2+1] : PHOTOS[(idx-1)*2+1];
+  f.innerHTML = `<div class="face"><div style="padding:12px;">${photoHTML(face,'')}</div></div><div class="face back"></div>`;
+  document.getElementById('bookCenter').appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('turn')));
+  setTimeout(()=>{ idx = target; render(); f.remove(); animating=false; }, 700);
+}
+coverEl.addEventListener('click', ()=>flip(1));
+document.getElementById('nextBtn').addEventListener('click', ()=>flip(1));
+document.getElementById('prevBtn').addEventListener('click', ()=>flip(-1));
+/* 拖拽翻页 */
+let sx=null;
+stageEl.addEventListener('pointerdown', e=>{ if(e.target.closest('a'))return; sx=e.clientX; });
+stageEl.addEventListener('pointerup', e=>{
+  if(sx===null)return; const dx=e.clientX-sx; sx=null;
+  if (Math.abs(dx)>50) flip(dx<0?1:-1);
+});
+render();
+/* ===== 备注弹层 ===== */
+function openNote(id){
+  const p = PHOTOS.find(x=>x.id===id); if(!p) return;
+  const n = p.note;
+  document.getElementById('nTitle').textContent = n.t;
+  document.getElementById('nState').textContent = n.s;
+  document.getElementById('nState').className = 'badge ' + (n.s==='已人工确认'?'ok':(n.s==='AI 草稿'?'warn':'info'));
+  document.getElementById('nBody').textContent = n.b;
+  document.getElementById('nTags').innerHTML = n.tags.map(t=>`<span class="chip">${t}</span>`).join('');
+  document.getElementById('nLoc').innerHTML = `<span class="chip loc">${n.loc}</span>`;
+  document.getElementById('nPeople').innerHTML = n.people.map(x=>`<span class="chip person">${x}</span>`).join('');
+  document.getElementById('noteMask').classList.add('open');
+}
+function closeNote(){ document.getElementById('noteMask').classList.remove('open'); }
+document.getElementById('noteMask').addEventListener('click', e=>{ if(e.target.id==='noteMask') closeNote(); });
+</script>
+</body>
+</html>

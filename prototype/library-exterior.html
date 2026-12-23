@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>照片图书馆 · 门口</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="library-exterior.html">图书馆</a>
+    <a href="timeline.html">时间线(管理)</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <a class="crumb" style="position:static; display:inline-block; margin-bottom:10px;" href="index.html">🏠 原型首页</a>
+  <div class="scene">
+    <div class="ext-sky"></div>
+    <div class="ext-building">
+      <div class="ext-roof"></div>
+      <div class="ext-sign">照 片 图 书 馆</div>
+      <div class="ext-cols"><div class="ext-col"></div><div class="ext-col"></div><div class="ext-col"></div><div class="ext-col"></div></div>
+    </div>
+    <a class="ext-doorzone hotspot" href="library-hall.html" aria-label="进入图书馆大门">
+      <div class="ext-door l"><div class="glow"></div><div class="knob"></div></div>
+      <div class="ext-door r"><div class="glow"></div><div class="knob"></div></div>
+    </a>
+    <div class="ext-steps"></div>
+    <div class="hint">🚪 点击大门，走进你的照片图书馆</div>
+  </div>
+  <div class="proto-note">🟡 原型说明：首屏为图书馆<b>外部场景</b>（纯 CSS 构图：天空渐变 + 立面 + 石柱 + 双开门）。大门是唯一可点击热点 → 进入<a href="library-hall.html">大厅</a>。手机端同构，无需 WebGL。</div>
+</div>
+
+<nav class="bottom-nav">
+  <a class="active" href="library-exterior.html"><span class="ico">📚</span>图书馆</a>
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>
