@@ -20,6 +20,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/vr', [AlbumController::class, 'vr'])->name('vr');                       // 默认入口：全景漫游
     Route::get('/timeline', [TimelineController::class, 'index'])->name('timeline');      // 管理入口：时间线
     Route::get('/people', [PeopleController::class, 'index'])->name('people');
+    Route::get('/people/{person}', [PeopleController::class, 'show'])->name('people.show');
+    Route::patch('/people/{person}/rename', [PeopleController::class, 'rename'])->name('people.rename');
     Route::get('/upload', [UploadController::class, 'page'])->name('upload.page');
 
     // 相册阅读器

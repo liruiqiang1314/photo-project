@@ -83,6 +83,64 @@ class AuthAndNoteTest extends TestCase
             ->assertOk()->assertJsonFragment(['title' => '宝宝第一次站稳']);
     }
 
+    public function test_people_rename_flow(): void
+    {
+        $user = User::factory()->create();
+        $person = Person::create(['name' => null]);          // 未命名人物
+        $media = Media::create([
+            'user_id' => $user->id, 'type' => 'photo', 'name' => 'p.jpg', 'size' => 1,
+            'sha256' => str_repeat('7', 64), 'original_path' => 'originals/2026/01/p.jpg', 'status' => 'done',
+        ]);
+        MediaFace::create(['media_id' => $media->id, 'person_id' => $person->id, 'face_id' => 1]);
+
+        // 1) 列表页显示默认未命名 + 命名入口
+        $resp = $this->actingAs($user)->get('/people')->assertOk();
+        $resp->assertSee('未命名人物 #' . $person->id);
+        $resp->assertSee('命名');
+
+        // 2) 详情页可访问（编辑入口）
+        $this->actingAs($user)->get("/people/{$person->id}")->assertOk()
+            ->assertSee('重命名');
+
+        // 3) 重命名成功（PATCH + CSRF）
+        $this->actingAs($user)->patch("/people/{$person->id}/rename", ['name' => '宝宝'])
+            ->assertRedirect(route('people'));
+        $this->assertDatabaseHas('people', ['id' => $person->id, 'name' => '宝宝']);
+
+        // 4) 关联不变：media_faces 仍指向同一 person_id，媒体仍在人物相册
+        $this->assertDatabaseHas('media_faces', ['media_id' => $media->id, 'person_id' => $person->id]);
+        $this->actingAs($user)->get("/albums/person/{$person->id}")->assertOk();
+
+        // 5) 空名称失败
+        $this->actingAs($user)->from("/people/{$person->id}")
+            ->patch("/people/{$person->id}/rename", ['name' => ''])
+            ->assertSessionHasErrors('name');
+        $this->assertDatabaseHas('people', ['id' => $person->id, 'name' => '宝宝']); // 名称未被清空
+
+        // 6) 空白名称失败
+        $this->actingAs($user)->patch("/people/{$person->id}/rename", ['name' => '   '])
+            ->assertSessionHasErrors('name');
+
+        // 7) 超长名称（51 字）失败
+        $this->actingAs($user)->patch("/people/{$person->id}/rename", ['name' => str_repeat('长', 51)])
+            ->assertSessionHasErrors('name');
+
+        // 8) 未登录拒绝（先登出再请求，登录保护生效）
+        auth()->logout();
+        $this->patch("/people/{$person->id}/rename", ['name' => 'hack'])
+            ->assertRedirect(route('login'));
+        $this->assertDatabaseHas('people', ['id' => $person->id, 'name' => '宝宝']);
+
+        // 9) JSON 重命名成功（移动端 fetch 场景）
+        $this->actingAs($user)->patchJson("/people/{$person->id}/rename", ['name' => '宝宝宝贝'])
+            ->assertOk()->assertJson(['ok' => true, 'id' => $person->id, 'name' => '宝宝宝贝']);
+
+        // 10) 重命名后媒体关联仍指向同一 person_id
+        $this->assertDatabaseHas('media_faces', ['media_id' => $media->id, 'person_id' => $person->id]);
+        $media->refresh();
+        $this->assertTrue($media->people->contains($person->id));
+    }
+
     public function test_people_link_all_persons_of_video(): void
     {
         $user = User::factory()->create();
