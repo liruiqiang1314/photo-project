@@ -86,11 +86,11 @@ bash scripts/acceptance.sh http://localhost:8000         # 端到端验收（需
 
 ## 原型
 
-`prototype/` 保留静态原型：`library-vr.html`（全景漫游，本期已接入真实数据为 `/vr`）、`library-3d-premium.html`（GLB 高质感 3D 备用）、2D 动线、后端设计图表（`prototype/backend.html`）。资产来源与许可见 `prototype/assets/*/CREDITS.md`（CC0）。
+`prototype/` 保留静态原型：`library-vr.html`（全景漫游，本期已接入真实数据为 `/vr`）、`library-3d-premium.html`（GLB 高质感 3D 备用）、2D 动线、后端设计图表（`prototype/backend.html`）。资产来源与许可见 `prototype/assets/*/ASSETS.md`（Poly Haven 实拍全景，CC0）。
 
 ## 已知限制（第一版）
 
 - 人脸聚类精度未经真实照片验证（当前仅程序化测试图），阈值 0.68 需真实数据调优
 - HEIC 等部分格式无缩略图（保留原文件可下载）；非 H.264 MP4 不在线播放
-- 全景图为程序化占位图（`backend/public/proto-assets/pano/`，可直接替换同名文件）
+- VR 全景已改用 Poly Haven 真实实拍全景（CC0，2048×1024 equirectangular，来源与许可见 `backend/public/proto-assets/pano/ASSETS.md`）
 - 视频抽帧场景检测阈值固定 0.35、基础间隔 8s（环境变量可调）

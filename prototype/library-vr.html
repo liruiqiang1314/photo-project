@@ -41,7 +41,7 @@
 </header>
 
 <div class="container">
-  <div class="proto-note">🟡 <b>沉浸式全景漫游</b>（对齐 vrar.bookan 体验）：等距柱状全景贴球体内侧，拖动环视 + 惯性 + 滚轮/双指缩放；热点跳转场景（淡入淡出）；点书进入真 3D 翻书阅读。全景图为<b>本地 CC0 占位图</b>（272KB），可直接覆盖同名 PNG 换真实素材（见 <a href="assets/pano/CREDITS.md">assets/pano/CREDITS.md</a>）。</div>
+  <div class="proto-note">🌐 <b>沉浸式全景漫游</b>：等距柱状<b>真实实拍全景</b>（Poly Haven，CC0 授权，见 <a href="assets/pano/ASSETS.md">assets/pano/ASSETS.md</a>）贴球体内侧，拖动环视 + 惯性 + 滚轮/双指缩放；热点跳转场景（淡入淡出）；点书进入真 3D 翻书阅读。</div></div>
 
   <div id="vrstage">
     <div id="webglfail"><div>⚠️ 浏览器不支持 WebGL。<br><br>请使用 <a href="library-exterior.html">2D 简化版动线</a>。</div></div>
@@ -49,7 +49,7 @@
       <div style="font-size:34px;">🏛️</div>
       <div id="loadTxt">正在进入照片图书馆…</div>
       <div id="loadBar"><i></i></div>
-      <div class="muted" style="color:rgba(240,230,207,.6);">加载本地全景资产（约 272 KB）</div>
+      <div class="muted" style="color:rgba(240,230,207,.6);">加载本地全景资产（约 850 KB）</div>
     </div>
     <div class="vhud" id="sceneName">外景 · 照片图书馆</div>
     <div class="vhud" id="vrBack"><button id="backBtn">← 返回</button></div>
@@ -142,7 +142,7 @@ var gltfPromise = new Promise(function (res) {
   if (!window.THREE.GLTFLoader) { res(null); return; }
   new THREE.GLTFLoader(manager).load('assets/3d/openbook.glb', function (g) { res(g); }, undefined, function () { res(null); });
 });
-var panoPromises = { exterior: loadTex('assets/pano/pano-exterior.png'), hall: loadTex('assets/pano/pano-hall.png'), shelf: loadTex('assets/pano/pano-shelf.png') };
+var panoPromises = { exterior: loadTex('assets/pano/pano-exterior.jpg'), hall: loadTex('assets/pano/pano-hall.jpg'), shelf: loadTex('assets/pano/pano-shelf.jpg') };
 
 /* ===== 程序化兜底全景（资产缺失时） ===== */
 function fallbackPano(top, bottom, label) {
@@ -155,26 +155,26 @@ function fallbackPano(top, bottom, label) {
   var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
 }
 
-/* ===== 场景配置（u/v 为全景坐标：u 经度 0-1，v 纬度 0-1，v=0.5 水平线） ===== */
+/* ===== 场景配置（u/v 为全景坐标：热点 u = (0.5 - 图内经度) mod 1，v = 图内纵向占比自顶部；yaw0=进入时初始朝向，对准照片主体） ===== */
 var SCENES = {
-  exterior: { name: '外景 · 照片图书馆', pano: 'exterior', hint: '🖱️ 拖动环视 · 点击 ✦ 大门进入', back: null,
+  exterior: { name: '外景 · 照片图书馆', pano: 'exterior', yaw0: -0.63, hint: '🖱️ 拖动环视 · 点击 ✦ 大门进入', back: null,
     hotspots: [
-      { u: 0.5, v: 0.42, icon: '🚪', label: '推开大门 进入', action: 'hall' },
-      { u: 0.15, v: 0.28, icon: 'ℹ️', label: '关于照片图书馆', action: '#help' }
+      { u: 0.40, v: 0.52, icon: '🚪', label: '推开大门 进入', action: 'hall' },
+      { u: 0.17, v: 0.45, icon: 'ℹ️', label: '关于照片图书馆', action: '#help' }
     ] },
-  hall: { name: '大厅 · 藏书区', pano: 'hall', hint: '🏛️ 点击书架热点走近 · 顶部可环视吊灯', back: 'exterior',
+  hall: { name: '大厅 · 藏书区', pano: 'hall', yaw0: -2.64, hint: '🏛️ 暖灯大厅 · 点击书架热点走近', back: 'exterior',
     hotspots: [
-      { u: 0.20, v: 0.55, icon: '📍', label: '地点书架 · 走近', action: 'shelf' },
-      { u: 0.06, v: 0.55, icon: '👥', label: '人物书架 · 走近', action: 'shelf' },
-      { u: 0.80, v: 0.55, icon: '📅', label: '年册书架 · 走近', action: 'shelf' },
-      { u: 0.50, v: 0.58, icon: '↩', label: '出口 · 回到门外', action: 'exterior' }
+      { u: 0.08, v: 0.55, icon: '↩', label: '出口 · 回到门外', action: 'exterior' },
+      { u: 0.37, v: 0.55, icon: '📅', label: '年册书架 · 走近', action: 'shelf' },
+      { u: 0.65, v: 0.55, icon: '📍', label: '地点书架 · 走近', action: 'shelf' },
+      { u: 0.85, v: 0.52, icon: '👥', label: '人物书架 · 走近', action: 'shelf' }
     ] },
-  shelf: { name: '书架近景 · 取阅', pano: 'shelf', hint: '📖 点击一本书脊取下阅读', back: 'hall',
+  shelf: { name: '阅读区 · 取阅', pano: 'shelf', yaw0: -1.07, hint: '📖 点击一本书脊取下阅读', back: 'hall',
     hotspots: [
-      { u: 0.32, v: 0.42, icon: '📖', label: '2026 年册', action: '#reader' },
-      { u: 0.50, v: 0.42, icon: '📖', label: '「宝宝」专辑', action: '#reader' },
-      { u: 0.68, v: 0.42, icon: '📖', label: '2025 年册', action: '#reader' },
-      { u: 0.50, v: 0.88, icon: '↩', label: '放回 · 回大厅', action: 'hall' }
+      { u: 0.28, v: 0.52, icon: '↩', label: '放回 · 回大厅', action: 'hall' },
+      { u: 0.33, v: 0.55, icon: '📖', label: '2026 年册', action: '#reader' },
+      { u: 0.66, v: 0.48, icon: '📖', label: '「宝宝」专辑', action: '#reader' },
+      { u: 0.82, v: 0.50, icon: '📖', label: '2025 年册', action: '#reader' }
     ] }
 };
 
@@ -508,6 +508,7 @@ Promise.race([Promise.all([panoPromises.exterior, panoPromises.hall, panoPromise
   buildReaderBook(gltf);
   buildHotspots('exterior');
   applyState('exterior');
+  yaw = SCENES.exterior.yaw0 || 0;
   camera.position.set(0, 0, 0.01);
   document.getElementById('loadOv').style.display = 'none';
   var clock = new THREE.Clock();
@@ -544,7 +545,7 @@ Promise.race([Promise.all([panoPromises.exterior, panoPromises.hall, panoPromise
         var t = window.__panoTex[s];
         if (t) setPano(t);
         else setPano(window.__fallbackPano('#3a3025', '#181310', '全景缺失 · 程序化替代'));
-        yaw = 0; pitch = 0; vyaw = vpitch = 0;
+        yaw = SCENES[s] && SCENES[s].yaw0 || 0; pitch = 0; vyaw = vpitch = 0;
       }
       applyState(s);
       setTimeout(function () { fadeEl.classList.remove('on'); switching = false; }, 120);

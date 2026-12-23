@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', '全景漫游')
 @section('content')
-<div class="proto-note">🟡 沉浸式全景漫游（占位全景图，正式素材可直接替换）。点击 <b>✦ 热点</b> 移动；书架热点打开<b>真实相册书列</b>，点击书本进入翻页阅读器。</div>
+<div class="proto-note">🏞️ 沉浸式全景漫游（真实 CC0 实拍全景，来源与授权见 <b>proto-assets/pano/ASSETS.md</b>）。点击 <b>✦ 热点</b> 移动；书架热点打开<b>真实相册书列</b>，点击书本进入翻页阅读器。</div>
 <div id="vrstage" style="position:relative;height:min(72vh,640px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0e0b08;touch-action:none;">
   <div id="webglfail" style="display:none;position:absolute;inset:0;z-index:10;background:#0e0b08;color:#f0e6cf;align-items:center;justify-content:center;text-align:center;">
     <div>⚠️ 浏览器不支持 WebGL。<br><br><a href="{{ route('timeline') }}" style="color:#ffd479;">→ 使用 2D 时间线入口</a></div>
@@ -15,6 +15,7 @@
   </div>
   <div id="vrHint" style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:7px 16px;border-radius:999px;">🖱️ 拖动环视 · 点击 ✦ 热点前进</div>
   <div id="fade" style="position:absolute;inset:0;background:#0e0b08;opacity:0;pointer-events:none;transition:opacity .3s;z-index:8;"></div>
+  <div id="panoWarn" style="display:none;position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:7;background:rgba(217,119,6,.92);color:#fff;font-size:12px;padding:6px 14px;border-radius:999px;"></div>
   <!-- 真实相册书列（2D 覆盖层） -->
   <div id="albumOverlay" style="display:none;position:absolute;inset:0;z-index:9;background:rgba(10,8,5,.86);overflow-y:auto;padding:22px;">
     <div style="max-width:860px;margin:0 auto;">
@@ -36,9 +37,9 @@ $vrData = [
     'location' => $locationAlbums->values()->toArray(),
   ],
   'pano' => [
-    'exterior' => asset('proto-assets/pano/pano-exterior.png'),
-    'hall' => asset('proto-assets/pano/pano-hall.png'),
-    'shelf' => asset('proto-assets/pano/pano-shelf.png'),
+    'exterior' => asset('proto-assets/pano/pano-exterior.jpg'),
+    'hall' => asset('proto-assets/pano/pano-hall.jpg'),
+    'shelf' => asset('proto-assets/pano/pano-shelf.jpg'),
   ],
 ];
 @endphp
@@ -69,18 +70,19 @@ var group=new THREE.Group(); group.rotation.y=-Math.PI/2; group.add(sphere); sce
 function setPano(t){ sphere.material.map=t; sphere.material.needsUpdate=true; } // 换图必须 needsUpdate，否则已编译材质不生效 → 黑屏
 
 // ---- 场景配置：热点 action: scene名 / 'albums:year' 等 ----
+// yaw0: 进入场景时初始朝向（对准照片中的主体特征）；热点 u = (0.5 - 图内经度) mod 1，v = 图内纵向占比（自顶部）
 var SCENES={
-  exterior:{name:'外景 · 照片图书馆',pano:'exterior',hint:'🚪 点击大门进入',back:null,hotspots:[
-    {u:.5,v:.42,icon:'🚪',label:'推开大门 进入',action:'hall'}]},
-  hall:{name:'大厅 · 藏书区',pano:'hall',hint:'🏛️ 点击书架热点，取阅真实相册',back:'exterior',hotspots:[
-    {u:.20,v:.55,icon:'📅',label:'年份书架',action:'albums:year'},
-    {u:.06,v:.55,icon:'👥',label:'人物书架',action:'albums:person'},
-    {u:.80,v:.55,icon:'📍',label:'地点书架',action:'albums:location'},
-    {u:.5,v:.58,icon:'↩',label:'出口',action:'exterior'}]},
-  shelf:{name:'书架近景 · 取阅',pano:'shelf',hint:'📖 点击书本打开真实相册',back:'hall',hotspots:[
-    {u:.32,v:.42,icon:'📖',label:'相册书列',action:'albums:year'},
-    {u:.62,v:.42,icon:'📖',label:'人物相册',action:'albums:person'},
-    {u:.5,v:.88,icon:'↩',label:'回大厅',action:'hall'}]}
+  exterior:{name:'外景 · 照片图书馆',pano:'exterior',yaw0:-0.63,hint:'🚪 点击大门进入',back:null,hotspots:[
+    {u:.40,v:.52,icon:'🚪',label:'推开大门 进入',action:'hall'}]},
+  hall:{name:'大厅 · 藏书区',pano:'hall',yaw0:-2.64,hint:'🏛️ 点击书架热点，取阅真实相册',back:'exterior',hotspots:[
+    {u:.08,v:.55,icon:'↩',label:'出口',action:'exterior'},
+    {u:.37,v:.55,icon:'📅',label:'年份书架',action:'albums:year'},
+    {u:.65,v:.55,icon:'📍',label:'地点书架',action:'albums:location'},
+    {u:.85,v:.52,icon:'👥',label:'人物书架',action:'albums:person'}]},
+  shelf:{name:'阅读区 · 取阅',pano:'shelf',yaw0:-1.07,hint:'📖 点击热点打开真实相册',back:'hall',hotspots:[
+    {u:.28,v:.52,icon:'↩',label:'回大厅',action:'hall'},
+    {u:.33,v:.55,icon:'📖',label:'相册书列',action:'albums:year'},
+    {u:.66,v:.48,icon:'📖',label:'人物相册',action:'albums:person'}]}
 };
 function hotspotTex(icon,label){
   var c=document.createElement('canvas');c.width=256;c.height=132;var g=c.getContext('2d');
@@ -117,7 +119,8 @@ function go(s){
   setTimeout(function(){
     buildHotspots(s);
     setPano(panos[SCENES[s].pano]||null);
-    if(!panos[SCENES[s].pano]){ warnEl.style.display=''; }
+    if(!panos[SCENES[s].pano]){ warnEl.style.display=''; warnEl.textContent='⚠️「'+SCENES[s].name+'」全景加载失败，已显示替代画面'; }
+    yaw=SCENES[s].yaw0||0;pitch=0;vyaw=vpitch=0;
     yaw=0;pitch=0;vyaw=vpitch=0;
     apply(s);
     setTimeout(function(){fade.classList.remove('on');switching=false;},120);
@@ -187,6 +190,7 @@ document.getElementById('ovClose').onclick=function(){document.getElementById('a
 
 // ---- 加载 ----
 var panos={};
+var warnEl=document.getElementById('panoWarn');
 var loadTxt=document.getElementById('loadTxt');
 var keys=['exterior','hall','shelf'];var doneN=0;
 var failed=[];
@@ -209,6 +213,7 @@ Promise.all(keys.map(function(k){
   setPano(tex);
   if(failed.length){ warnEl.style.display=''; warnEl.textContent='⚠️ 部分全景加载失败：'+failed.join('、')+'（切换到该场景时显示替代画面）'; }
   buildHotspots('exterior');apply('exterior');
+  yaw=SCENES.exterior.yaw0||0;
   document.getElementById('loadOv').style.display='none';
   var clock=new THREE.Clock();
   renderer.setAnimationLoop(function(){
