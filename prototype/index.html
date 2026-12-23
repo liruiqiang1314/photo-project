@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>photo-project · 原型入口</title>
 <link rel="stylesheet" href="assets/style.css">
-<meta http-equiv="refresh" content="2.5;url=library-exterior.html">
+<meta http-equiv="refresh" content="2.5;url=library-3d.html">
 </head>
 <body>
 <header class="topbar">
@@ -16,17 +16,16 @@
   <div class="card" style="text-align:center;">
     <div style="font-size:46px;">🏛️</div>
     <h2 style="margin:8px 0 4px;">正在走进照片图书馆…</h2>
-    <p class="muted">2.5 秒后自动进入<b>图书馆外景</b>（沉浸式浏览动线首站）</p>
-    <a class="btn block" href="library-exterior.html" style="margin-top:14px;">🚪 立即点击进入大门</a>
+    <p class="muted">2.5 秒后自动进入<b>真 3D 图书馆</b>（Three.js/WebGL，需联网加载 CDN）</p>
+    <a class="btn block" href="library-3d.html" style="margin-top:14px;">🚪 立即进入 3D 图书馆</a>
+    <a class="btn secondary block" href="library-exterior.html" style="margin-top:8px;">📱 2D 简化版（低配设备 / 无 WebGL）</a>
   </div>
 
   <div class="card">
     <h2>空间动线（全部可点击演示）</h2>
     <table>
-      <tr><th>1️⃣</th><td><a href="library-exterior.html" style="color:var(--brand2);">图书馆外景</a></td><td>全屏门厅，点击大门</td></tr>
-      <tr><th>2️⃣</th><td><a href="library-hall.html" style="color:var(--brand2);">大厅</a></td><td>纵深多排书架，点击走近某排</td></tr>
-      <tr><th>3️⃣</th><td><a href="shelf.html" style="color:var(--brand2);">书架近景</a></td><td>竖立书脊，点击一本书</td></tr>
-      <tr><th>4️⃣</th><td><a href="book-reader.html" style="color:var(--brand2);">翻书阅读</a></td><td>封面+左右页+3D翻页+拖拽，点照片开备注面板</td></tr>
+      <tr><th>1️⃣</th><td><a href="library-3d.html" style="color:var(--brand2);">真 3D 动线（Three.js）</a></td><td>外景→大厅→书架→翻书，Raycaster 点击+相机飞行</td></tr>
+      <tr><th>🅲</th><td><a href="library-exterior.html" style="color:var(--brand2);">2D 动线（CSS 对照版）</a></td><td>大门→大厅→书架→翻书，手机/无 WebGL fallback</td></tr>
     </table>
   </div>
 

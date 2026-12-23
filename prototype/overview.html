@@ -9,7 +9,7 @@
 <body>
 <header class="topbar"><span class="logo">📷 photo-project · 原型评审</span></header>
 <div class="container">
-  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。<b>入口 index.html 现默认跳转图书馆外景</b>（沉浸式动线）；时间线仍是<b>后台管理入口</b>。窄屏查看 = 手机公网访问效果。<br>📌 <b>空间动线</b>：<a href="library-exterior.html">大门</a> → <a href="library-hall.html">大厅(纵深多排书架)</a> → <a href="shelf.html">书架近景</a> → <a href="book-reader.html">翻书阅读(3D翻页+备注面板)</a>，全部可点击演示。</div>
+  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。<b>入口 index.html 现默认跳转真 3D 图书馆（Three.js/WebGL，需联网加载 CDN）</b>；时间线仍是<b>后台管理入口</b>。窄屏查看 = 手机公网访问效果。<br>📌 <b>真 3D 动线</b>：<a href="library-3d.html">外景大门→大厅纵深→书架近景→3D翻书(备注面板)</a>，Raycaster 点击交互 + 相机飞行动画；手机端自动降级。📌 <b>2D 对照版</b>：<a href="library-exterior.html">大门</a>→<a href="library-hall.html">大厅</a>→<a href="shelf.html">书架</a>→<a href="book-reader.html">翻书</a>。</div>
 
   <div class="cols two">
     <div class="card">
@@ -18,7 +18,8 @@
         <tr><th>页面</th><th>展示重点</th></tr>
         <tr><td><a href="login.html">登录页</a></td><td>唯一账号、HTTPS/限流约定</td></tr>
         <tr><td><a href="timeline.html">时间线相册</a> ⭐后台管理入口</td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
-        <tr><td><a href="library-exterior.html">图书馆动线</a> · 沉浸式入口</td><td>外景大门 → 大厅纵深多排书架 → 书架近景 → 翻书；CSS 透视构图，手机端简化 fallback</td></tr>
+        <tr><td><a href="library-3d.html">真 3D 图书馆（Three.js）</a> ⭐默认入口</td><td>WebGL 低多边形场景、Raycaster 点击、相机飞行切换、真 3D 翻书、页上照片点开备注；手机降级+2D fallback</td></tr>
+        <tr><td><a href="library-exterior.html">2D 图书馆动线（CSS 对照版）</a></td><td>外景大门 → 大厅纵深多排书架 → 书架近景 → 翻书；CSS 透视构图</td></tr>
         <tr><td><a href="book-reader.html">翻书阅读 + 照片备注面板</a></td><td>封面/左右页/页码/上一页下一页、CSS 3D 翻页动效、拖拽翻页提示、视频▶角标、点照片开备注面板</td></tr>
         <tr><td><a href="upload.html">批量上传队列 + 进度</a></td><td>多文件队列、弱网分片、重复提示、视频后续处理链路</td></tr>
         <tr><td><a href="people.html">人物相册</a></td><td>人脸聚类结果、命名/合并、未命名人物</td></tr>
