@@ -109,9 +109,8 @@ class UploadController extends Controller
         $ext = strtolower(pathinfo($session->name, PATHINFO_EXTENSION)) ?: 'bin';
         $rel = 'originals/' . date('Y') . '/' . date('m') . '/' . $session->sha256 . '.' . $ext; // 原文件：日期+sha256
         $abs = $mediaRoot . '/' . $rel;
-        if (!is_dir(dirname($abs))) {
-            mkdir(dirname($abs), 0755, true);
-        }
+        // 递归创建目录（mkdir recursive 对已存在目录静默返回 false，无 TOCTOU 竞态）
+        @mkdir(dirname($abs), 0755, true);
 
         // 流式拼装（1MB 缓冲）
         if (!file_exists($abs)) {
