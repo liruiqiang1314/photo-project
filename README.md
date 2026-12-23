@@ -25,6 +25,21 @@ docker compose exec php php artisan migrate --seed   # 自动创建唯一管理�
 
 Worker 首次运行会自动下载人脸模型（~280MB）到 `./data/models`，之后离线可用。处理进度可在 `ai_tasks` 表查看（`docker compose exec mysql mysql -uphoto -p photo_project -e "select status,count(*) from ai_tasks group by status"`）。
 
+## AI Worker 运行环境与限制（重要，避免联调无限等待）
+
+| 项 | 说明 |
+|---|---|
+| 模型下载 | InsightFace buffalo_l 约 **280MB**，从 GitHub Releases 下载。**国内网络可能缓慢或超时**；已缓存到宿主机 `./data/models/`（挂载为容器 `/root/.insightface`），容器重建无需重新下载 |
+| 模型离线安装 | 若自动下载失败：手动从 `github.com/deepinsight/insightface/releases`（v0.7 `buffalo_l.zip）下载，解压放到 `./data/models/buffalo_l/`，重启 worker 即可 |
+| 降级模式 A：停止 Worker | `docker compose stop aiworker` —— **上传、时间线、VR、相册、备注全部正常可用**；媒体停留在 `pending` 状态（无缩略图，显示"处理中"占位块），任务留在队列待处理 |
+| 降级模式 B：任务失败隔离 | 单个任务失败自动重试 3 次后标记 `failed`，**不影响其他任务、不影响上传与浏览**；坏文件（如非图片）会被正确标记失败而非卡死队列 |
+| 降级模式 C：重新处理 | 修复环境后批量重跑：`UPDATE ai_tasks SET status='pending', attempts=0 WHERE status='failed';`（连同 `UPDATE media SET status='pending' WHERE status='failed';`） |
+| 无云端依赖 | 人脸检测/特征/聚类全部本地 CPU（ONNX Runtime），**不调用任何第三方云端人脸 API**；2核4G 上单张照片约 1–2s |
+| 性能约束 | 串行单任务；视频抽帧默认 8s 基础间隔 + 场景补帧，封顶 120 帧（`FRAME_INTERVAL`/`MAX_FRAMES`/`FACE_THRESHOLD` 可调） |
+| 首跑预期 | 8400 张历史照片全量回溯约 3–6 小时，建议过夜执行 |
+
+**联调建议**：若模型下载阻塞，先 `docker compose stop aiworker` 验证主流程（上传/浏览/备注），环境就绪后再启动 worker 补处理。
+
 ## 安全（公网私有部署）
 
 - 全站登录后才可访问；媒体文件不在公开目录，经认证后的控制器流式输出（Range 支持视频拖动）
@@ -73,6 +88,7 @@ bash scripts/acceptance.sh http://localhost:8000         # 端到端验收（需
 
 ## 已知限制（第一版）
 
+- 人脸聚类精度未经真实照片验证（当前仅程序化测试图），阈值 0.68 需真实数据调优
 - HEIC 等部分格式无缩略图（保留原文件可下载）；非 H.264 MP4 不在线播放
 - 全景图为程序化占位图（`backend/public/proto-assets/pano/`，可直接替换同名文件）
-- 视频抽帧场景检测阈值固定 0.35、基础间隔 8s（环境变量 FRAME_INTERVAL/MAX_FRAMES 可调）
+- 视频抽帧场景检测阈值固定 0.35、基础间隔 8s（环境变量可调）
