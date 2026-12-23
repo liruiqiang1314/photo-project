@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>后端设计 · photo-project 原型</title>
+<link rel="stylesheet" href="assets/style.css">
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
+</script>
+<style>
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+  .diagram h2 { margin-bottom: 12px; }
+  .diagram .desc { font-size: 13px; color: var(--ink2); margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project · 后端设计</span>
+  <nav><a href="index.html">← 原型总览</a></nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 后端原型材料（Mermaid 图，联网加载渲染）。Markdown 源码版见 <a href="docs/backend-design.md">docs/backend-design.md</a>。技术栈：<b>PHP 8 + Laravel + MySQL + Docker + Python AI Worker</b>。</div>
+
+  <div class="diagram">
+    <h2>1. 系统架构图</h2>
+    <div class="desc">两个应用容器（网站 / AI Worker）通过 MySQL 任务表解耦；文件卷共享。</div>
+    <pre class="mermaid">
+flowchart TB
+    subgraph Client["客户端（手机公网 / 桌面浏览器）"]
+        U["浏览器（HTTPS）"]
+    end
+    subgraph Host["Docker Host · 2核4G 服务器"]
+        subgraph Web["网站容器组"]
+            NG["nginx :80/443<br>静态资源 + 反代"]
+            PHP["php-fpm (PHP 8)<br>Laravel 应用<br>· 上传接收 / 缩略图(GD)<br>· Web API / 页面"]
+            DB[("MySQL 8<br>元数据 + 任务表")]
+        end
+        subgraph AI["AI Worker 容器（单进程串行）"]
+            W["Python Worker<br>· ffmpeg 全时段抽帧(2s/帧)<br>· InsightFace 人脸检测+特征<br>· 人脸聚类"]
+        end
+        VOL[("共享数据卷")]
+        subgraph 存储["数据卷布局（原/派生分离）"]
+            O["data/originals/YYYY/MM/<br>原文件 · 只写一次"]
+            D["data/derived/<br>thumbs / covers / frames<br>可随时重建"]
+        end
+    end
+    U -->|HTTPS| NG
+    NG -->|PHP 请求| PHP
+    PHP --> DB
+    PHP -->|落盘原文件 / 写派生文件| VOL
+    W -->|轮询 tasks 表| DB
+    W -->|读写帧 / 读原文件| VOL
+    W -->|写回识别结果| DB
+    VOL --- O
+    VOL --- D
+    style AI fill:#fff7ed,stroke:#d97706
+    style Web fill:#eff6ff,stroke:#2563eb
+    </pre>
+  </div>
+
+  <div class="diagram">
+    <h2>2. 上传到处理完成的数据流（时序图）</h2>
+    <div class="desc">前台立即可见；AI 处理异步完成。视频比照片多一个"抽帧"阶段。</div>
+    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as 用户(手机/桌面)
+    participant NG as nginx
+    participant PHP as Laravel (PHP)
+    participant DB as MySQL
+    participant FS as 数据卷
+    participant W as Python AI Worker
+
+    U->>NG: 批量选择照片/视频（分片上传）
+    NG->>PHP: POST /api/media/upload
+    PHP->>FS: 写入 originals/YYYY/MM/（只写一次）
+    PHP->>DB: INSERT media（含 sha256、拍摄时间）
+    PHP->>DB: INSERT tasks(缩略图)  [视频: 再 INSERT tasks(抽帧+识脸)]
+    PHP-->>U: 200 已入库，前台时间线立即可见
+    Note over PHP,FS: PHP 阶段：缩略图/封面 → derived/thumbs|covers
+    loop 单任务队列 · 串行（2核4G）
+        W->>DB: 认领下一个 pending 任务（加锁）
+        W->>FS: 读原文件
+        alt 视频
+            W->>FS: ffmpeg 全时段抽帧 2s/帧 → derived/frames/...
+            W->>W: 每帧人脸检测 + 特征提取
+            W->>DB: 写 video_frames + 每帧人脸→persons 关联
+        else 照片
+            W->>W: 人脸检测 + 特征提取
+        end
+        W->>DB: 人脸与已有人物聚类比对（阈值0.68）<br>新面孔→新建未命名人物
+        W->>DB: 任务置 done，media.processed_at
+    end
+    U->>NG: 刷新人物页/详情页看到识别结果
+    </pre>
+  </div>
+
+  <div class="diagram">
+    <h2>3. 核心数据模型（ER 图）</h2>
+    <div class="desc">faces/frames 均归属 media；人物通过 person_face 关联；tasks 表是 PHP 与 Python 的通信桥梁。</div>
+    <pre class="mermaid">
+erDiagram
+    users ||--o{ media : uploads
+    media ||--o{ faces : "含 0..N 张人脸"
+    media ||--o{ video_frames : "视频全时段抽帧"
+    video_frames ||--o{ faces : "帧内人脸"
+    faces }o--o{ persons : person_face
+    media ||--o{ tasks : spawns
+
+    users { int id PK "唯一账号" }
+    media {
+        bigint id PK
+        int user_id FK
+        string type "photo|video"
+        string original_path "originals/YYYY/MM/.."
+        string sha256 UK "去重"
+        datetime taken_at "EXIF/录制时间"
+        int duration_sec "视频时长"
+        string status "pending|processing|done|failed"
+        datetime processed_at
+    }
+    video_frames {
+        bigint id PK
+        bigint media_id FK
+        int frame_index
+        int seconds "自视频开头秒数"
+        string thumb_path "derived/frames/.."
+    }
+    faces {
+        bigint id PK
+        bigint media_id FK
+        bigint frame_id FK "照片为NULL，视频帧必填"
+        string vector "512维特征"
+        string box "人脸框坐标"
+    }
+    persons {
+        bigint id PK
+        string name "可空=未命名"
+        boolean is_merged
+    }
+    tasks {
+        bigint id PK
+        bigint media_id FK
+        string kind "thumb|frames|faces"
+        string status "pending|running|done|failed"
+        string worker_lock "单Worker认领锁"
+        text last_error
+    }
+    </pre>
+  </div>
+
+  <div class="diagram">
+    <h2>4. 模块边界</h2>
+    <div class="desc">PHP 只做"网站 + 简单文件加工"，AI 一律在 Python Worker；两者只通过 MySQL tasks 表和共享卷通信，无直接调用。</div>
+    <pre class="mermaid">
+flowchart LR
+    subgraph M1["Laravel（PHP 容器）"]
+        A1[HTTP 路由/页面]
+        A2[上传与分片管理]
+        A3[缩略图/封面 GD+ffmpeg -i]
+        A4[元数据/时间线/人物 API]
+        A5[任务派发与重试]
+    end
+    subgraph M2["Python AI Worker 容器"]
+        B1[任务轮询与认领]
+        B2[ffmpeg 全时段抽帧]
+        B3[InsightFace 检测+特征]
+        B4[聚类匹配人物]
+        B5[结果写回]
+    end
+    subgraph M3["MySQL（共享契约）"]
+        T[(media / faces / video_frames / persons / tasks)]
+    end
+    subgraph M4["禁止事项（边界约定）"]
+        X1["❌ PHP 内跑 AI 模型"]
+        X2["❌ Worker 直接响应 HTTP"]
+        X3["❌ 并发 >1 的 AI 任务（2核4G）"]
+    end
+    M1 -- "写 tasks / 读结果" --> T
+    M2 -- "认领任务 / 写结果" --> T
+    M2 -- "读 originals / 写 derived" --> FS2[("共享数据卷")]
+    M1 -- "写 originals / 写 thumbs" --> FS2
+    style M1 fill:#eff6ff,stroke:#2563eb
+    style M2 fill:#fff7ed,stroke:#d97706
+    </pre>
+  </div>
+
+  <div class="diagram">
+    <h2>5. 主要 API 草案</h2>
+    <table>
+      <tr><th>方法/路径</th><th>说明</th><th>要点</th></tr>
+      <tr><td><code>POST /login</code></td><td>登录（Laravel 内置）</td><td>限流 5 次/分钟</td></tr>
+      <tr><td><code>POST /api/media/init</code></td><td>创建上传会话</td><td>传文件名/大小/sha256 → 返回是否秒传（重复）或 upload_id</td></tr>
+      <tr><td><code>POST /api/media/chunk</code></td><td>分片上传（≥50MB）</td><td>弱网友好；小文件可走单请求直传</td></tr>
+      <tr><td><code>POST /api/media/complete</code></td><td>完成上传</td><td>合并分片→落盘 originals→写 media→派发 tasks</td></tr>
+      <tr><td><code>GET /api/timeline?ym=2026-12&amp;cursor=…</code></td><td>时间线分页</td><td>返回缩略图 URL 数组（不用原图）</td></tr>
+      <tr><td><code>GET /api/media/{id}</code></td><td>媒体详情</td><td>视频含 frames[] + 每帧人物 + 出现人物汇总</td></tr>
+      <tr><td><code>GET /api/people</code> / <code>PATCH /api/people/{id}</code></td><td>人物列表 / 命名·合并</td><td>未命名人物 name=null</td></tr>
+      <tr><td><code>GET /api/people/{id}/media</code></td><td>某人物的媒体</td><td>照片 + 该人出现过的视频</td></tr>
+      <tr><td><code>GET /api/tasks?status=…</code></td><td>任务状态（任务页）</td><td>只读；重试走 POST /api/tasks/{id}/retry</td></tr>
+      <tr><td><code>GET /api/settings</code> / <code>PUT /api/settings</code></td><td>设置</td><td>抽帧间隔 / 阈值 / 并发(锁1) </td></tr>
+      <tr><td><code>GET /media-file/{id}</code> · <code>GET /thumb/{id}</code></td><td>原文件流 / 缩略图</td><td>nginx 直接 X-Accel 静态服务，不占 PHP</td></tr>
+    </table>
+    <p class="muted" style="margin-top:8px;">认证：Session + CSRF（同域页面直用），API 全部要求登录。</p>
+  </div>
+</div>
+</body>
+</html>

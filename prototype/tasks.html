@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>处理任务 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a class="active" href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：后台处理任务状态。<b>2核4G 服务器采用单 Worker 串行队列</b>，避免识脸/抽帧并发把 CPU 和内存打满。</div>
+
+  <div class="cols two">
+    <div class="card">
+      <h2>队列状态 <span class="badge ok">Worker 运行中</span></h2>
+      <table>
+        <tr><th>模式</th><td>单任务队列（同一时刻只处理 1 个任务）</td></tr>
+        <tr><th>Worker</th><td>Python AI Worker 容器（InsightFace + ffmpeg）</td></tr>
+        <tr><th>待处理</th><td>7 个任务 · 预计 11 分钟</td></tr>
+        <tr><th>今日已处理</th><td>142 个任务</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>处理流水（每条媒体的固定顺序）</h2>
+      <table>
+        <tr><th>#</th><th>阶段</th><th>执行者</th></tr>
+        <tr><td>1</td><td>生成缩略图 / 视频封面</td><td>PHP (GD / ffmpeg)</td></tr>
+        <tr><td>2</td><td>视频全时段抽帧（2s/帧）</td><td>Python Worker (ffmpeg)</td></tr>
+        <tr><td>3</td><td>人脸检测 + 特征提取（照片和视频帧）</td><td>Python Worker (InsightFace)</td></tr>
+        <tr><td>4</td><td>人脸聚类 → 关联人物</td><td>Python Worker</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>正在执行</h2>
+    <div class="qitem">
+      <div class="qthumb g10"></div>
+      <div class="qinfo">
+        <div class="name">VID_20261224_152512.mp4 · 抽帧 + 人脸识别</div>
+        <div class="sub">04:12 视频 → 126 帧 · 已识别 98/126 帧 · 特征提取约 0.8s/帧</div>
+        <div class="row"><div class="bar"><i style="width:78%"></i></div><span class="muted" style="white-space:nowrap;">78%</span><span class="badge info">抽帧识脸中</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>排队中</h2>
+    <table>
+      <tr><th>文件</th><th>任务</th><th>预估</th></tr>
+      <tr><td>IMG_20261224_151209.heic → JPEG 预览</td><td>转码 + 缩略图 + 识脸</td><td>~4s</td></tr>
+      <tr><td>VID_20261224_101530.mp4（08:47）</td><td>封面 + 抽帧 266 帧 + 识脸</td><td>~4 分钟</td></tr>
+      <tr><td>IMG_20261224_090014.jpg</td><td>缩略图 + 识脸</td><td>~2s</td></tr>
+      <tr><td>… 另 4 个任务</td><td></td><td></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>已完成（最近）</h2>
+    <table>
+      <tr><th>文件</th><th>结果</th><th>耗时</th><th>状态</th></tr>
+      <tr><td>VID_20261224_143011.mp4（02:14）</td><td>64 帧 · 识出 2 人</td><td>1 分 52 秒</td><td><span class="badge ok">完成</span></td></tr>
+      <tr><td>IMG_20261224_143022.jpg</td><td>识出 2 张人脸</td><td>1.9 秒</td><td><span class="badge ok">完成</span></td></tr>
+      <tr><td>IMG_20261223_201133.jpg</td><td>未检出人脸（风景照）</td><td>1.4 秒</td><td><span class="badge ok">完成</span></td></tr>
+      <tr><td>VID_20261222_183045.mp4</td><td>抽帧失败：文件损坏</td><td>—</td><td><span class="badge err">失败 · 可重试</span></td></tr>
+    </table>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn secondary" style="padding:6px 14px;">↻ 重试失败任务</button>
+      <span class="muted">全量回溯：约 8,400 个历史文件首跑需 3~6 小时，可过夜执行</span>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a class="active" href="tasks.html"><span class="ico">⚙️</span>任务</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>

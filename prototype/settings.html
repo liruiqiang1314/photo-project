@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>设置 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a class="active" href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：设置页（仅原型展示，不含真实业务逻辑）。</div>
+
+  <div class="card">
+    <h2>存储设置</h2>
+    <table>
+      <tr><th>原文件目录</th><td><code>data/originals/YYYY/MM/…</code>（只写一次，永不修改）</td></tr>
+      <tr><th>派生文件目录</th><td><code>data/derived/{thumbs,covers,frames}/…</code>（可重建）</td></tr>
+      <tr><th>磁盘占用</th><td>原文件 10.2 GB / 派生文件 2.8 GB · 磁盘共 40 GB（剩 27 GB）</td></tr>
+      <tr><th>重复检测</th><td>上传时按 SHA-256 提示疑似重复</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>处理设置</h2>
+    <div class="field">
+      <label>视频抽帧间隔</label>
+      <select><option>1 秒/帧（更准，处理量翻倍）</option><option selected>2 秒/帧（推荐）</option><option>3 秒/帧（更快）</option></select>
+    </div>
+    <div class="field">
+      <label>人脸聚类阈值（越小越容易合并为同一人，误合风险高）</label>
+      <select><option>0.60（宽松）</option><option selected>0.68（推荐）</option><option>0.75（严格）</option></select>
+    </div>
+    <div class="field">
+      <label>队列并发（2核4G 建议固定为 1）</label>
+      <select><option selected>1（串行，推荐）</option></select>
+    </div>
+    <div class="field">
+      <label>缩略图尺寸</label>
+      <select><option selected>400px 网格图 + 1600px 详情图</option></select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>账号</h2>
+    <table>
+      <tr><th>用户</th><td>lirui（管理员 · 唯一账号）</td></tr>
+      <tr><th>修改密码</th><td><button class="btn secondary" style="padding:6px 14px;">修改</button></td></tr>
+      <tr><th>公网访问</th><td>建议启用 HTTPS（部署时配 Let's Encrypt）+ 登录限流</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>维护</h2>
+    <div class="row">
+      <button class="btn secondary">重建全部派生文件</button>
+      <button class="btn secondary">重新跑一遍人脸识别</button>
+      <button class="btn secondary">下载数据库备份</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="tasks.html"><span class="ico">⚙️</span>任务</a>
+  <a class="active" href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>

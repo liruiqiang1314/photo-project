@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>媒体详情 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：媒体详情页。本例为<b>视频</b>，展示"全时段抽帧 → 每帧关联出现人物 → 汇总到视频"的规则。点此查看<a href="timeline.html">返回时间线</a>。</div>
+
+  <div class="card">
+    <!-- 播放器占位 -->
+    <div style="position:relative; border-radius:10px; overflow:hidden;">
+      <div class="g9" style="aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; color:#fff; font-size:40px;">▶</div>
+    </div>
+    <div class="row spread" style="margin-top:12px;">
+      <div>
+        <div style="font-weight:700;">VID_20261224_152512.mp4</div>
+        <div class="muted">2026-12-24 15:25 · 04:12 · 286 MB · 1920×1080</div>
+      </div>
+      <div class="row" style="gap:8px;">
+        <button class="btn secondary" style="padding:6px 14px;">⬇ 下载原片</button>
+        <button class="btn secondary" style="padding:6px 14px;">🗑</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>出现人物（按全时段抽帧汇总）</h2>
+    <p class="muted" style="margin-bottom:10px;">规则：视频按 2 秒间隔全时段抽帧 → 逐帧人脸识别 → 每一帧识别到的人物都关联到该视频。</p>
+    <div class="row" style="gap:14px;">
+      <a href="people.html" style="text-align:center;">
+        <div class="avatar sm g5">我</div><div class="muted" style="font-size:11px; margin-top:4px;">我<br><span style="color:var(--ok)">出现在 96 帧</span></div>
+      </a>
+      <a href="people.html" style="text-align:center;">
+        <div class="avatar sm g3">👩</div><div class="muted" style="font-size:11px; margin-top:4px;">老婆<br><span style="color:var(--ok)">出现在 88 帧</span></div>
+      </a>
+      <a href="people.html" style="text-align:center;">
+        <div class="avatar sm g6">👶</div><div class="muted" style="font-size:11px; margin-top:4px;">宝宝<br><span style="color:var(--ok)">出现在 41 帧</span></div>
+      </a>
+      <span class="badge" style="align-self:center;">共 3 人 · 225 帧有人脸 / 126 帧总数（单人可多帧）</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>抽帧时间轴 <span class="badge info">2s/帧</span></h2>
+    <div class="frame-strip">
+      <div class="frame"><div class="fh g8"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:00 🙂🙂</span></div><div class="ft">第 1 帧</div></div>
+      <div class="frame"><div class="fh g10"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:02 🙂</span></div><div class="ft">第 2 帧</div></div>
+      <div class="frame"><div class="fh g1"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:04 🙂🙂👶</span></div><div class="ft">第 3 帧</div></div>
+      <div class="frame"><div class="fh g6"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:06 👶</span></div><div class="ft">第 4 帧</div></div>
+      <div class="frame"><div class="fh g4"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:08 —</span></div><div class="ft">第 5 帧 · 无人脸</div></div>
+      <div class="frame"><div class="fh g3"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:10 🙂👩</span></div><div class="ft">第 6 帧</div></div>
+      <div class="frame"><div class="fh g7"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:12 👩</span></div><div class="ft">第 7 帧</div></div>
+      <div class="frame"><div class="fh g5"><span class="tag" style="position:absolute;left:4px;bottom:4px;">00:14 🙂</span></div><div class="ft">第 8 帧</div></div>
+    </div>
+    <p class="muted">拖动查看全部 126 帧 · 点击任一帧可放大并校正人物标注（后续版本）</p>
+  </div>
+
+  <div class="cols two">
+    <div class="card">
+      <h2>文件信息</h2>
+      <table>
+        <tr><th>类型</th><td>视频 / MP4 (H.264 + AAC)</td></tr>
+        <tr><th>拍摄时间</th><td>2026-12-24 15:25:12（取自录制元数据）</td></tr>
+        <tr><th>内容哈希</th><td><code>sha256:9f3ac1…c72e</code></td></tr>
+        <tr><th>入库时间</th><td>2026-12-24 16:02</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>存储（原文件 / 派生文件分离）</h2>
+      <table>
+        <tr><th>原文件</th><td><code>data/originals/2026/12/VID_20261224_152512.mp4</code><br><span class="muted">只写一次，永不修改</span></td></tr>
+        <tr><th>缩略图</th><td><code>data/derived/thumbs/2026/12/9f3ac1…c72e.jpg</code></td></tr>
+        <tr><th>预览帧</th><td><code>data/derived/frames/2026/12/9f3ac1…c72e/f0001.jpg … f0126.jpg</code></td></tr>
+        <tr><th>封面图</th><td><code>data/derived/covers/2026/12/9f3ac1…c72e.jpg</code></td></tr>
+      </table>
+      <p class="muted" style="margin-top:8px;">💡 派生文件可随时按规则重建；备份只需 originals + 数据库。</p>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a class="active" href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="tasks.html"><span class="ico">⚙️</span>任务</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>

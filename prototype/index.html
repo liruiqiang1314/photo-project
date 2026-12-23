@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>photo-project · 原型总览</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar"><span class="logo">📷 photo-project · 原型评审</span></header>
+<div class="container">
+  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。确认后才进入正式开发。窄屏查看 = 手机公网访问效果；拉宽窗口 = 桌面布局。</div>
+
+  <div class="cols two">
+    <div class="card">
+      <h2>前端原型页面</h2>
+      <table>
+        <tr><th>页面</th><th>展示重点</th></tr>
+        <tr><td><a href="login.html">登录页</a></td><td>唯一账号、HTTPS/限流约定</td></tr>
+        <tr><td><a href="timeline.html">时间线相册</a></td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
+        <tr><td><a href="upload.html">批量上传队列 + 进度</a></td><td>多文件队列、弱网分片、重复提示、视频后续处理链路</td></tr>
+        <tr><td><a href="people.html">人物相册</a></td><td>人脸聚类结果、命名/合并、未命名人物</td></tr>
+        <tr><td><a href="media-detail.html">媒体详情（视频示例）</a></td><td>全时段抽帧时间轴、逐帧人物关联、原/派生文件分离</td></tr>
+        <tr><td><a href="tasks.html">处理任务状态</a></td><td>单任务队列、处理流水四阶段、失败重试、历史回溯耗时</td></tr>
+        <tr><td><a href="settings.html">设置页</a></td><td>存储布局、抽帧间隔、聚类阈值、并发=1</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>后端设计材料</h2>
+      <table>
+        <tr><th>文档</th><th>内容</th></tr>
+        <tr><td><a href="backend.html">backend.html（可预览图表）</a></td><td>系统架构图、上传→处理数据流图、ER 模型图、模块边界、API 草案</td></tr>
+        <tr><td><a href="docs/backend-design.md">docs/backend-design.md</a></td><td>同一份内容的 Markdown/Mermaid 源码版</td></tr>
+      </table>
+      <h3 style="margin-top:14px;">关键设计约束（已在原型中体现）</h3>
+      <ul class="muted" style="line-height:1.9; padding-left:18px;">
+        <li>PHP 8 + Laravel + MySQL + Docker + Python AI Worker</li>
+        <li>视频全时段抽帧（默认 2s/帧），所有出现人物关联到视频</li>
+        <li>2核4G 单任务队列，串行处理</li>
+        <li>原文件 originals/ 与派生文件 derived/ 分离</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

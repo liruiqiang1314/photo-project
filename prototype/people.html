@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人物相册 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .people-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px 10px; }
+  @media (min-width:768px){ .people-grid { grid-template-columns: repeat(6,1fr); } }
+  .pcard { text-align: center; }
+  .pcard .name { font-size: 13px; margin-top: 8px; font-weight: 600; }
+  .pcard .cnt { font-size: 12px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a class="active" href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：人物相册。AI 识脸自动聚类后生成"未命名人物"，用户点开命名；照片/视频抽帧中的同一人脸都会归入该人物。</div>
+
+  <div class="card">
+    <div class="row spread">
+      <h2 style="margin:0;">已识别 6 组人物</h2>
+      <span class="muted">人脸聚类置信度阈值 0.68（可在设置中调整）</span>
+    </div>
+  </div>
+
+  <div class="people-grid">
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g5">我</div>
+      <div class="name">我</div><div class="cnt">1,842 张 · 96 个视频</div>
+    </a>
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g3">👩</div>
+      <div class="name">老婆</div><div class="cnt">1,530 张 · 88 个视频</div>
+    </a>
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g6">👶</div>
+      <div class="name">宝宝</div><div class="cnt">964 张 · 120 个视频</div>
+    </a>
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g4">👨</div>
+      <div class="name">爸爸</div><div class="cnt">421 张 · 15 个视频</div>
+    </a>
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g7">👩‍🦳</div>
+      <div class="name">妈妈</div><div class="cnt">388 张 · 11 个视频</div>
+    </a>
+    <a class="pcard" href="media-detail.html">
+      <div class="avatar g9" style="font-size:18px;">?</div>
+      <div class="name">未命名 A</div><div class="cnt">127 张 · 待命名</div>
+    </a>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h2>待处理聚类</h2>
+    <p class="muted">未命名人物 B（58 张）· 未命名人物 C（31 张）—— 命名后即可按人物浏览其出现的照片与视频片段。</p>
+    <div class="row" style="margin-top:10px;">
+      <button class="btn secondary">合并到已有人物</button>
+      <button class="btn secondary">忽略（非人物）</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a class="active" href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="tasks.html"><span class="ico">⚙️</span>任务</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>

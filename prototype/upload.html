@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>批量上传 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📷 photo-project</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a href="people.html">人物</a>
+    <a class="active" href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：批量上传队列。手机公网上传弱网常见，需展示"已上传/总大小/耗时/失败重传"。视频文件在上传完成后会进入<b>全时段抽帧</b>处理（见任务页）。</div>
+
+  <div class="card">
+    <div class="row spread" style="margin-bottom:12px;">
+      <h2 style="margin:0;">本次上传 · 12 个文件</h2>
+      <span class="muted">共 3.2 GB · 已完成 1.4 GB · 预计剩余 9 分钟</span>
+    </div>
+    <div class="bar" style="height:10px;"><i style="width:44%"></i></div>
+    <div class="row" style="margin-top:10px; gap:8px;">
+      <span class="badge info">上传中 4</span>
+      <span class="badge warn">排队 6</span>
+      <span class="badge ok">完成 2</span>
+      <span class="badge err">失败 0</span>
+      <span style="flex:1"></span>
+      <button class="btn secondary" style="padding:6px 14px;">暂停</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>队列明细</h2>
+
+    <div class="qitem">
+      <div class="qthumb g8"></div>
+      <div class="qinfo">
+        <div class="name">IMG_20261224_143022.jpg</div>
+        <div class="sub">3.4 MB · 拍摄时间 2026-12-24 14:30</div>
+        <div class="row"><div class="bar done"><i style="width:100%"></i></div><span class="muted" style="white-space:nowrap;">100%</span><span class="badge ok">完成</span></div>
+      </div>
+    </div>
+
+    <div class="qitem">
+      <div class="qthumb g10"></div>
+      <div class="qinfo">
+        <div class="name">VID_20261224_152512.mp4</div>
+        <div class="sub">286 MB · 04:12 · 上传后自动进入：抽帧 → 人脸识别</div>
+        <div class="row"><div class="bar"><i style="width:68%"></i></div><span class="muted" style="white-space:nowrap;">68%</span><span class="badge info">上传中</span></div>
+      </div>
+    </div>
+
+    <div class="qitem">
+      <div class="qthumb g6"></div>
+      <div class="qinfo">
+        <div class="name">IMG_20261224_151209.heic</div>
+        <div class="sub">2.1 MB · iPhone HEIC 格式，服务端转 JPEG 预览</div>
+        <div class="row"><div class="bar"><i style="width:12%"></i></div><span class="muted" style="white-space:nowrap;">12%</span><span class="badge info">上传中</span></div>
+      </div>
+    </div>
+
+    <div class="qitem">
+      <div class="qthumb g4"></div>
+      <div class="qinfo">
+        <div class="name">VID_20261224_101530.mp4</div>
+        <div class="sub">412 MB · 08:47 · 等待上传（串行，避免占满弱网带宽）</div>
+        <div class="row"><div class="bar"><i style="width:0%"></i></div><span class="muted" style="white-space:nowrap;">0%</span><span class="badge warn">排队</span></div>
+      </div>
+    </div>
+
+    <div class="qitem">
+      <div class="qthumb g2"></div>
+      <div class="qinfo">
+        <div class="name">Screenshot_20261223.png</div>
+        <div class="sub">890 KB · 与已有文件哈希重复，可跳过</div>
+        <div class="row"><div class="bar done"><i style="width:100%"></i></div><span class="badge warn">疑似重复</span></div>
+      </div>
+    </div>
+
+    <p class="muted" style="margin-top:10px;">💡 支持多选/拖拽上传；HEIC 自动转码生成预览；重复文件按内容哈希提示跳过。</p>
+  </div>
+
+  <div class="card">
+    <h2>上传策略（原型约定）</h2>
+    <table>
+      <tr><th>项</th><th>规则</th></tr>
+      <tr><td>并发</td><td>手机浏览器同源直传，同仓库内 2 个文件并发，其余排队</td></tr>
+      <tr><td>大文件</td><td>≥ 50MB 分片上传，断点续传（弱网友好）</td></tr>
+      <tr><td>时间来源</td><td>照片取 EXIF DateTimeOriginal；视频取录制元数据，缺失时用文件修改时间</td></tr>
+      <tr><td>入库时机</td><td>文件落盘 → 写 media 记录 → 派发缩略图/抽帧/识脸后台任务，前台立即可见</td></tr>
+    </table>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a class="active" href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="tasks.html"><span class="ico">⚙️</span>任务</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+</body>
+</html>
