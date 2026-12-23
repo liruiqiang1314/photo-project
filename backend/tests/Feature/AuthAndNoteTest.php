@@ -34,6 +34,25 @@ class AuthAndNoteTest extends TestCase
         $this->actingAs($user)->get('/vr')->assertOk()->assertSee('vrstage');
     }
 
+    public function test_upload_page_has_working_wiring(): void
+    {
+        $user = User::factory()->create();
+        $resp = $this->actingAs($user)->get('/upload')->assertOk();
+
+        // 前端接线关键点回归（曾因行元素引用丢失导致队列卡在"准备中/0%"）
+        $html = $resp->getContent();
+        $this->assertStringContainsString('id="files"', $html);                 // 文件选择事件绑定目标
+        $this->assertStringContainsString('id="queue"', $html);                // 队列容器
+        $this->assertStringContainsString("getElementById('files').addEventListener", $html); // 自动启动上传
+        $this->assertStringContainsString('const row=holder.firstElementChild', $html);       // 行引用修复（卡 0% 根因）
+        $this->assertStringContainsString('setRow(row', $html);                // 进度/状态更新作用于正确的行
+        $this->assertStringContainsString("fetch('/uploads/init'", $html);     // 分片请求真实发出
+        $this->assertStringContainsString('/uploads/${sid}/chunk/', $html);    // 分片 PUT
+        $this->assertStringContainsString('/uploads/${sid}/complete', $html);  // 完成
+        $this->assertStringContainsString('失败：', $html);                     // 失败状态可见
+        $this->assertStringContainsString('csrf-token', $html);                // CSRF token 可用
+    }
+
     public function test_note_save_and_confirm_flow(): void
     {
         $user = User::factory()->create();

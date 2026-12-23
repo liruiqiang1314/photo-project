@@ -35,10 +35,21 @@ function rowHTML(name,sub){return `<div class="qitem"><div class="qinfo"><div cl
 function setRow(el,pct,st,cls){el.querySelector('.bar i').style.width=pct+'%';el.querySelector('.pct').textContent=pct+'%';
 if(st){const b=el.querySelector('.st');b.textContent=st;b.className='st badge '+(cls||'info');}}
 
+// 文件名转义，防止注入破坏队列行 DOM
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
 document.getElementById('files').addEventListener('change',async e=>{
   for(const file of e.target.files){
-    const el=document.createElement('div');el.innerHTML=rowHTML(file.name,(file.size/1048576).toFixed(1)+' MB');document.getElementById('queue').prepend(el.firstChild);
-    await uploadOne(file,el.firstChild).catch(err=>{setRow(el.firstChild,100,'失败：'+err.message,'err');});
+    // 关键：先拿到行元素引用，再把它移动进 DOM（prepend 会移出原父节点，el.firstChild 会变 null）
+    const holder=document.createElement('div');
+    holder.innerHTML=rowHTML(esc(file.name),(file.size/1048576).toFixed(1)+' MB');
+    const row=holder.firstElementChild;
+    document.getElementById('queue').prepend(row);
+    try{
+      await uploadOne(file,row);
+    }catch(err){
+      setRow(row,100,'失败：'+(err&&err.message?err.message:'未知错误'),'err');
+    }
   }
   e.target.value='';
 });
@@ -46,7 +57,7 @@ document.getElementById('files').addEventListener('change',async e=>{
 async function uploadOne(file,el){
   setRow(el,0,'计算指纹…');
   const sha=await sha256File(file,p=>setRow(el,Math.round(p*20),'计算指纹…'));
-  let r=await fetch('/uploads/init',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':CSRF},body:JSON.stringify({name:file.name,size:file.size,sha256:sha})});
+  let r=await fetch('/uploads/init',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':CSRF},body:JSON.stringify({name:file.name,size:file.size,sha256:sha})});
   if(!r.ok)throw new Error('init失败 '+r.status);
   let data=await r.json();
   if(data.duplicate){setRow(el,100,'重复 · 已存在','warn');return;}
@@ -61,6 +72,7 @@ async function uploadOne(file,el){
       try{
         const cr=await fetch(`/uploads/${sid}/chunk/${i}`,{method:'PUT',headers:{'Content-Type':'application/octet-stream','X-CSRF-TOKEN':CSRF},body:blob});
         ok=cr.ok;
+        if(!ok)lastErr='分片 '+i+' HTTP '+cr.status;
       }catch(_){}
       if(!ok)await new Promise(s=>setTimeout(s,800*(t+1)));
     }
@@ -68,7 +80,12 @@ async function uploadOne(file,el){
     received.add(i);
     setRow(el,20+Math.round(received.size/total*70),'上传中…');
   }
-  const cr=await fetch(`/uploads/${sid}/complete`,{method:'POST',headers:{'X-CSRF-TOKEN':CSRF}});
+  const cr=await fetch(`/uploads/${sid}/complete`,{method:'POST',headers:{'Accept':'application/json','X-CSRF-TOKEN':CSRF}});
+  if(!cr.ok){
+    let msg='complete HTTP '+cr.status;
+    try{const j=await cr.json();if(j&&j.error)msg+='：'+j.error;}catch(_){}
+    throw new Error(msg);
+  }
   const cd=await cr.json();
   if(cd.ok){setRow(el,100,'完成 ✓ 已进入处理队列','ok');}
   else if(cd.error==='missing_chunks'){setRow(el,90,'缺分片，可重新选择文件续传','warn');}
