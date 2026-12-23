@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Media;
+use App\Models\Face;
 use App\Models\MediaFace;
 use App\Models\MediaNote;
 use App\Models\Person;
@@ -81,6 +82,43 @@ class AuthAndNoteTest extends TestCase
         // 备注 JSON（阅读器弹层）
         $this->actingAs($user)->getJson("/media/{$media->id}/note")
             ->assertOk()->assertJsonFragment(['title' => '宝宝第一次站稳']);
+    }
+
+    public function test_media_show_edge_cases(): void
+    {
+        $user = User::factory()->create();
+
+        // 1) 完整媒体（有人脸+备注，无视频帧）→ 200，且人脸 person 关系正常加载
+        $person = Person::create(['name' => '甲']);
+        $media = Media::create([
+            'user_id' => $user->id, 'type' => 'photo', 'name' => 'full.jpg', 'size' => 1,
+            'sha256' => str_repeat('8', 64), 'original_path' => 'originals/2026/01/full.jpg',
+            'status' => 'done', 'thumb_path' => 'derived/thumbs/full.jpg',
+        ]);
+        MediaNote::create(['media_id' => $media->id, 'title' => 'T', 'edit_state' => 'ai_draft']);
+        Face::create(['media_id' => $media->id, 'person_id' => $person->id, 'vec' => str_repeat('x', 512), 'box' => '[0,0,1,1]']);
+        MediaFace::create(['media_id' => $media->id, 'person_id' => $person->id, 'face_id' => 1]);
+
+        $resp = $this->actingAs($user)->get("/media/{$media->id}")->assertOk();
+        $resp->assertSee('甲');                       // 人脸关联人物名称随 eager load 正常显示
+
+        // 2) 缺失可选关系（无 note/frames/people/tags）与缺失派生文件（thumb/cover 全空）→ 仍 200
+        $bare = Media::create([
+            'user_id' => $user->id, 'type' => 'video', 'name' => 'bare.mp4', 'size' => 1,
+            'sha256' => str_repeat('9', 64), 'original_path' => 'originals/2026/01/bare.mp4',
+            'status' => 'done', 'playable' => false,
+        ]);
+        $this->actingAs($user)->get("/media/{$bare->id}")->assertOk();
+
+        // 3) 缩略图路由对无派生文件的媒体 → 404（不 500）
+        $this->actingAs($user)->get("/media/{$bare->id}/thumb")->assertNotFound();
+
+        // 4) 不存在的媒体 → 404
+        $this->actingAs($user)->get('/media/999999')->assertNotFound();
+
+        // 5) 未登录 → 重定向登录
+        auth()->logout();
+        $this->get("/media/{$media->id}")->assertRedirect(route('login'));
     }
 
     public function test_people_rename_flow(): void
