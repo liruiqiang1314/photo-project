@@ -52,7 +52,7 @@ class AuthAndNoteTest extends TestCase
         $note = $media->note()->first();
         $this->assertEquals('宝宝第一次站稳', $note->title);
         $this->assertEquals('editing', $note->edit_state);
-        $this->assertEquals(['里程碑', '家庭日常'], $media->tags()->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['里程碑', '家庭日常'], $media->tags()->pluck('name')->all());
 
         // 确认
         $this->actingAs($user)->post("/media/{$media->id}/note", ['edit_state' => 'confirmed'])

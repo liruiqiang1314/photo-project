@@ -37,6 +37,7 @@ services:
     command: --innodb_buffer_pool_size=256M --max_connections=50
     volumes:
       - ./data/mysql:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro   # 首次初始化：创建独立测试库
     # 注意：刻意不写 ports —— MySQL 不对公网开放，仅容器网络内可连
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-photo_root_pw}"]
