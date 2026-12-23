@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>翻开相册 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📚 照片图书馆</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a href="library.html">图书馆</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container albummode-page" id="albumWrap">
+  <div class="proto-note">🟡 原型说明：点击书本后<b>翻开相册</b>。翻页 / 网格两种浏览模式（手机优先，窄屏自动单页）；点任一照片可看<a href="media-detail.html">媒体详情</a>；下方为<b>照片备注面板</b>（后台可为照片做备注）。</div>
+
+  <div class="row spread" style="margin-bottom:14px;">
+    <div>
+      <div style="font-weight:700; font-size:16px;">📖 「宝宝」的相册 · 2026</div>
+      <div class="muted">964 张照片 · 120 个视频 · 书架：<a href="library.html" style="color:var(--brand2);">← 返回书架</a></div>
+    </div>
+    <div class="viewtoggle" id="modeToggle">
+      <button class="on" data-mode="page">📖 翻页</button>
+      <button data-mode="grid">▦ 网格</button>
+    </div>
+  </div>
+
+  <!-- 翻页模式（CSS 3D 打开的书） -->
+  <div class="openbook">
+    <div class="spread">
+      <div class="page3d left">
+        <a href="media-detail.html" class="page-photo g6" style="display:block;"><span class="dur" style="position:absolute;right:6px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;">▶ 02:14</span></a>
+        <div class="page-cap">2026-11-08 · 宝宝第一次自己站稳</div>
+        <span class="pageno">第 12 页</span>
+      </div>
+      <div class="page3d right">
+        <a href="media-detail.html" class="page-photo g8" style="display:block;"></a>
+        <div class="page-cap">2026-11-08 · 和妈妈在客厅爬行垫</div>
+        <span class="pageno">第 13 页</span>
+      </div>
+    </div>
+    <div class="bookctl">
+      <button class="btn secondary">◀ 上一页</button>
+      <span class="muted">第 12–13 页 / 共 542 页</span>
+      <button class="btn">下一页 ▶</button>
+    </div>
+    <p class="muted" style="text-align:center;">💡 每页 1–2 张，按拍摄时间排序；视频以封面入页并带 ▶ 时长角标，点击进详情播放</p>
+  </div>
+
+  <!-- 网格模式（翻页备用） -->
+  <div class="album-grid">
+    <a class="tile" href="media-detail.html"><div class="ph g6"></div><span class="dur">▶ 02:14</span></a>
+    <a class="tile" href="media-detail.html"><div class="ph g8"></div></a>
+    <a class="tile" href="media-detail.html"><div class="ph g1"></div><span class="faces">🙂×2</span></a>
+    <a class="tile" href="media-detail.html"><div class="ph g3"></div></a>
+    <a class="tile" href="media-detail.html"><div class="ph g10"></div><span class="dur">▶ 00:47</span></a>
+    <a class="tile" href="media-detail.html"><div class="ph g4"></div></a>
+    <a class="tile" href="media-detail.html"><div class="ph g7"></div></a>
+    <a class="tile" href="media-detail.html"><div class="ph g2"></div><span class="dur">▶ 05:32</span></a>
+    <a class="tile" href="media-detail.html"><div class="ph g9"></div></a>
+  </div>
+
+  <!-- 照片备注面板 -->
+  <div class="card note-panel" style="margin-top:16px;">
+    <div class="nhead">
+      <span class="ntitle">宝宝第一次自己站稳</span>
+      <span class="badge ok">已人工确认</span>
+      <span class="badge info">AI 草稿已生成 · 2026-11-08 14:32</span>
+    </div>
+    <div class="nbody">今天下午宝宝扶着沙发自己站起来了，站了大概五秒，全家人都在旁边鼓掌。这是她迈向走路的第一步！</div>
+    <div style="margin-top:10px;">
+      <span class="muted">标签：</span>
+      <span class="chip">里程碑</span><span class="chip">家庭日常</span><span class="chip">2026-11</span>
+    </div>
+    <div style="margin-top:6px;">
+      <span class="muted">地点：</span>
+      <span class="chip loc">📍 杭州 · 家 · 客厅</span>
+      <span class="muted">（来自备注 + GPS）</span>
+    </div>
+    <div style="margin-top:6px;">
+      <span class="muted">人物：</span>
+      <span class="chip person">宝宝</span><span class="chip person">老婆</span>
+      <span class="muted">—— 宝宝：画面中央，第一次站立；老婆：右侧扶防，给予鼓励</span>
+    </div>
+    <div class="row" style="margin-top:12px; gap:8px;">
+      <button class="btn" style="padding:7px 16px;">✏️ 编辑备注</button>
+      <button class="btn secondary" style="padding:7px 16px;">🤖 让 AI 重新生成草稿</button>
+      <span class="muted">编辑状态：已人工确认（AI 生成 → 人工确认 / 手动编辑）</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>备注机制（原型约定）</h2>
+    <table>
+      <tr><th>来源</th><th>说明</th></tr>
+      <tr><td>AI 草稿</td><td>照片/视频入库后由 Python Worker 生成标题+备注草稿（本地小模型，2核4G 可跑）</td></tr>
+      <tr><td>人工确认</td><td>三态：<span class="badge warn">AI 草稿</span> → <span class="badge info">编辑中</span> → <span class="badge ok">已人工确认</span></td></tr>
+      <tr><td>标签/地点/人物</td><td>标签可自由增删；地点支持 GPS 自动 + 手动补填；人物来自人脸聚类，可加说明文字</td></tr>
+      <tr><td>反哺书架</td><td>备注中的地点/标签参与「地点书架」分区与时间线筛选</td></tr>
+    </table>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a class="active" href="library.html"><span class="ico">📚</span>图书馆</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+
+<script>
+  // 翻页/网格模式切换（仅原型演示）
+  const wrap = document.getElementById('albumWrap');
+  document.querySelectorAll('#modeToggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#modeToggle button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      wrap.classList.toggle('albummode-grid', b.dataset.mode === 'grid');
+    });
+  });
+</script>
+</body>
+</html>

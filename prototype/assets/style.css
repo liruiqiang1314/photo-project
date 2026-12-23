@@ -142,3 +142,94 @@ code { background: #eef1f5; padding: 1px 6px; border-radius: 6px; font-size: 12.
 /* 双列布局（桌面） */
 .cols { display: grid; gap: 16px; }
 @media (min-width: 768px) { .cols.two { grid-template-columns: 1fr 1fr; } }
+
+/* ===== 图书馆书架（CSS 3D 轻量实现，无 WebGL） ===== */
+.shelf-bg {
+  background: linear-gradient(#f8f4ec, #efe7d8); border: 1px solid #e3d9c6;
+  border-radius: 12px; padding: 14px 10px 6px; margin-bottom: 16px;
+}
+.shelf-head { display: flex; align-items: baseline; gap: 8px; padding: 0 6px 10px; }
+.shelf-head .st { font-weight: 700; font-size: 15px; }
+.shelf-row {
+  position: relative; display: flex; gap: 16px;
+  overflow-x: auto; padding: 4px 6px 16px; scroll-snap-type: x proximity;
+}
+.shelf-row::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px;
+  background: linear-gradient(#b07b4f, #8a5a33); border-radius: 3px;
+  box-shadow: 0 6px 10px rgba(0,0,0,.18);
+}
+.book { position: relative; flex: 0 0 auto; width: 106px; scroll-snap-align: start; }
+.book .cover3d {
+  position: relative; display: block; width: 100%; aspect-ratio: 3/4;
+  border-radius: 3px 10px 10px 3px; color: #fff; padding: 10px 8px 8px 14px;
+  transform: perspective(600px) rotateY(-16deg); transform-style: preserve-3d;
+  box-shadow: 6px 6px 14px rgba(0,0,0,.25); transition: transform .25s;
+  display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+}
+.book:hover .cover3d, .book:active .cover3d { transform: perspective(600px) rotateY(-4deg) translateY(-4px); }
+.book .cover3d::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: rgba(0,0,0,.18); }
+.book .btitle { font-size: 12px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.book .bcount { font-size: 11px; opacity: .92; margin-top: 2px; }
+.book .benter {
+  position: absolute; right: 6px; top: 6px; font-size: 10px;
+  background: rgba(255,255,255,.9); color: #1c2330; border-radius: 999px; padding: 2px 8px; font-weight: 600;
+}
+.book .bvideo { position: absolute; left: 14px; top: 6px; font-size: 10px; background: rgba(0,0,0,.5); color: #fff; border-radius: 6px; padding: 1px 6px; }
+
+/* 书架页三种视图模式：书架(3D) / 网格 / 列表 */
+.libwrap.grid .shelf-bg { background: none; border: none; padding: 0; }
+.libwrap.grid .shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; overflow: visible; }
+.libwrap.grid .shelf-row::after { display: none; }
+.libwrap.grid .book { width: auto; }
+.libwrap.grid .book .cover3d { transform: none; box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+.libwrap.list .shelf-bg { background: none; border: none; padding: 0; }
+.libwrap.list .shelf-row { display: block; overflow: visible; }
+.libwrap.list .shelf-row::after { display: none; }
+.libwrap.list .book { width: 100%; display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.libwrap.list .book .cover3d { width: 56px; flex: 0 0 auto; transform: none; box-shadow: 0 2px 6px rgba(0,0,0,.15); padding: 0; }
+.libwrap.list .book .cover3d::before { display: none; }
+.libwrap.list .book .btitle { color: var(--ink); font-size: 14px; text-shadow: none; }
+.libwrap.list .book .bcount { color: var(--ink2); }
+.libwrap.list .book .benter { position: static; margin-left: auto; }
+.libwrap.list .book .bvideo { position: static; margin-left: 4px; }
+
+/* 视图切换按钮组 */
+.viewtoggle { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.viewtoggle button { border: none; background: none; padding: 7px 14px; font-size: 13px; color: var(--ink2); cursor: pointer; }
+.viewtoggle button.on { background: #eef4ff; color: var(--brand2); font-weight: 600; }
+
+/* ===== 打开相册书（翻页） ===== */
+.openbook { perspective: 1400px; }
+.spread { display: flex; gap: 2px; transform: rotateX(3deg); transform-style: preserve-3d; }
+.page3d {
+  flex: 1; background: #fffdf8; border: 1px solid #e8e2d4; padding: 10px; min-height: 240px;
+  position: relative;
+}
+.page3d.left { border-radius: 12px 2px 2px 12px; transform: rotateY(5deg); transform-origin: right center; box-shadow: inset -14px 0 20px -14px rgba(0,0,0,.3); }
+.page3d.right { border-radius: 2px 12px 12px 2px; transform: rotateY(-5deg); transform-origin: left center; box-shadow: inset 14px 0 20px -14px rgba(0,0,0,.3); }
+.page-photo { aspect-ratio: 4/3; border-radius: 8px; position: relative; }
+.page-cap { font-size: 12px; color: var(--ink2); margin-top: 8px; text-align: center; }
+.pageno { position: absolute; bottom: 6px; right: 12px; font-size: 11px; color: #b9b2a2; }
+.bookctl { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 14px 0 4px; }
+.bookctl .btn { padding: 8px 18px; }
+@media (max-width: 719px) {
+  .spread { flex-direction: column; transform: none; gap: 10px; }
+  .page3d.left, .page3d.right { transform: none; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+}
+
+/* 相册网格模式（翻页备用） */
+.album-grid { display: none; }
+.albummode-grid .openbook, .albummode-grid .bookctl { display: none; }
+.albummode-grid .album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+@media (min-width: 768px) { .albummode-grid .album-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } }
+
+/* ===== 照片备注面板 ===== */
+.note-panel { border-left: 4px solid var(--brand); }
+.note-panel .nhead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.note-panel .ntitle { font-weight: 700; font-size: 15px; }
+.note-panel .nbody { font-size: 14px; line-height: 1.7; color: var(--ink); background: #f8fafc; border-radius: 8px; padding: 10px 12px; }
+.chip { display: inline-block; font-size: 12px; background: #eef1f5; color: var(--ink2); border-radius: 999px; padding: 3px 10px; margin: 3px 4px 3px 0; }
+.chip.person { background: #e8f0fe; color: var(--brand2); }
+.chip.loc { background: #e7f6ec; color: var(--ok); }
+.chip.ai { background: #fdf3e3; color: var(--warn); }

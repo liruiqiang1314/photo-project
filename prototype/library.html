@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>图书馆书架 · photo-project</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">📚 照片图书馆</span>
+  <nav>
+    <a href="timeline.html">时间线</a>
+    <a class="active" href="library.html">图书馆</a>
+    <a href="people.html">人物</a>
+    <a href="upload.html">上传</a>
+    <a href="tasks.html">任务</a>
+    <a href="settings.html">设置</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="proto-note">🟡 原型说明：<b>图书馆是沉浸式浏览入口</b>（时间线仍是默认管理入口）。CSS 3D 轻量实现、无 WebGL；手机横滑书架，右上角可切换 <b>书架 / 网格 / 列表</b> 备用模式。点击书本进入<a href="album-book.html">翻页相册</a>。</div>
+
+  <div class="row spread" style="margin-bottom:14px;">
+    <div class="row" style="gap:8px;">
+      <span class="badge info">12 本相册</span>
+      <span class="badge">覆盖 2016–2026</span>
+    </div>
+    <div class="viewtoggle" id="viewToggle">
+      <button class="on" data-mode="">📚 书架</button>
+      <button data-mode="grid">▦ 网格</button>
+      <button data-mode="list">☰ 列表</button>
+    </div>
+  </div>
+
+  <div class="libwrap" id="libwrap">
+    <!-- 年份书架 -->
+    <div class="shelf-bg">
+      <div class="shelf-head"><span class="st">📅 按年份</span><span class="muted">一年一本纪念册</span></div>
+      <div class="shelf-row">
+        <a class="book" href="album-book.html"><span class="cover3d g5"><span class="benter">进入 ▸</span><span class="btitle">2026 全家纪事</span><span class="bcount">1,286 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g10"><span class="benter">进入 ▸</span><span class="btitle">2025 全家纪事</span><span class="bcount">1,042 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g6"><span class="benter">进入 ▸</span><span class="btitle">2024 全家纪事</span><span class="bcount">937 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g3"><span class="benter">进入 ▸</span><span class="btitle">2023 全家纪事</span><span class="bcount">861 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g8"><span class="benter">进入 ▸</span><span class="btitle">2022 全家纪事</span><span class="bcount">745 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g9"><span class="benter">进入 ▸</span><span class="btitle">更早 · 2016–2021</span><span class="bcount">3,591 项</span></span></a>
+      </div>
+    </div>
+
+    <!-- 地点书架 -->
+    <div class="shelf-bg">
+      <div class="shelf-head"><span class="st">📍 按地点</span><span class="muted">来自照片 GPS / 备注地点</span></div>
+      <div class="shelf-row">
+        <a class="book" href="album-book.html"><span class="cover3d g7"><span class="benter">进入 ▸</span><span class="bvideo">▶ 14</span><span class="btitle">杭州 · 家</span><span class="bcount">3,215 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g1"><span class="benter">进入 ▸</span><span class="bvideo">▶ 22</span><span class="btitle">三亚旅行 2025</span><span class="bcount">486 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g4"><span class="benter">进入 ▸</span><span class="bvideo">▶ 8</span><span class="btitle">外婆家 · 乡村</span><span class="bcount">1,102 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g2"><span class="benter">进入 ▸</span><span class="bvideo">▶ 3</span><span class="btitle">公园与郊游</span><span class="bcount">738 项</span></span></a>
+      </div>
+    </div>
+
+    <!-- 人物书架 -->
+    <div class="shelf-bg">
+      <div class="shelf-head"><span class="st">👤 按人物</span><span class="muted">来自人脸识别聚类（命名后生成）</span></div>
+      <div class="shelf-row">
+        <a class="book" href="album-book.html"><span class="cover3d g5"><span class="benter">进入 ▸</span><span class="bvideo">▶ 96</span><span class="btitle">「我」的相册</span><span class="bcount">1,842 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g3"><span class="benter">进入 ▸</span><span class="bvideo">▶ 88</span><span class="btitle">「老婆」的相册</span><span class="bcount">1,530 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g6"><span class="benter">进入 ▸</span><span class="bvideo">▶ 120</span><span class="btitle">「宝宝」的相册</span><span class="bcount">964 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g4"><span class="benter">进入 ▸</span><span class="bvideo">▶ 15</span><span class="btitle">「爸爸」的相册</span><span class="bcount">421 项</span></span></a>
+        <a class="book" href="album-book.html"><span class="cover3d g7"><span class="benter">进入 ▸</span><span class="bvideo">▶ 11</span><span class="btitle">「妈妈」的相册</span><span class="bcount">388 项</span></span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>书架规则（原型约定）</h2>
+    <table>
+      <tr><th>分区</th><th>生成方式</th></tr>
+      <tr><td>📅 年份</td><td>按拍摄时间自动归册，一年一本</td></tr>
+      <tr><td>📍 地点</td><td>照片 EXIF GPS / 视频元数据聚类；无 GPS 时用备注里的地点</td></tr>
+      <tr><td>👤 人物</td><td>人脸聚类并命名后自动生成人物相册书（未命名不出书）</td></tr>
+      <tr><td>书本封面</td><td>自动选该相册内拍摄时间居中的一张作封面；视频数角标 ▶</td></tr>
+    </table>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <a href="timeline.html"><span class="ico">🖼️</span>时间线</a>
+  <a class="active" href="library.html"><span class="ico">📚</span>图书馆</a>
+  <a href="people.html"><span class="ico">👥</span>人物</a>
+  <a href="upload.html"><span class="ico">⬆️</span>上传</a>
+  <a href="settings.html"><span class="ico">🔧</span>设置</a>
+</nav>
+
+<script>
+  // 视图切换（仅原型演示）
+  const wrap = document.getElementById('libwrap');
+  document.querySelectorAll('#viewToggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#viewToggle button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      wrap.className = 'libwrap ' + b.dataset.mode;
+    });
+  });
+</script>
+</body>
+</html>

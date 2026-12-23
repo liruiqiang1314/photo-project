@@ -9,7 +9,7 @@
 <body>
 <header class="topbar"><span class="logo">📷 photo-project · 原型评审</span></header>
 <div class="container">
-  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。确认后才进入正式开发。窄屏查看 = 手机公网访问效果；拉宽窗口 = 桌面布局。</div>
+  <div class="proto-note">🟡 本目录为<b>评审原型</b>（静态页面，无真实业务逻辑）。确认后才进入正式开发。窄屏查看 = 手机公网访问效果；拉宽窗口 = 桌面布局。<br>📌 <b>双入口定位</b>：<b>时间线是默认管理入口</b>（浏览/上传/管理），<b>图书馆是沉浸式浏览入口</b>（书架→翻开相册，CSS 3D 轻量实现，无 WebGL）。</div>
 
   <div class="cols two">
     <div class="card">
@@ -17,7 +17,9 @@
       <table>
         <tr><th>页面</th><th>展示重点</th></tr>
         <tr><td><a href="login.html">登录页</a></td><td>唯一账号、HTTPS/限流约定</td></tr>
-        <tr><td><a href="timeline.html">时间线相册</a></td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
+        <tr><td><a href="timeline.html">时间线相册</a> ⭐默认入口</td><td>按年月分组、缩略图网格、视频角标、人脸角标</td></tr>
+        <tr><td><a href="library.html">图书馆书架</a> · 沉浸式入口</td><td>CSS 3D 书架、年份/地点/人物分区、书本封面/书名/数量/进入按钮、书架/网格/列表三模式</td></tr>
+        <tr><td><a href="album-book.html">翻开相册 + 照片备注面板</a></td><td>点书翻阅（翻页/网格双模式）、视频▶角标、返回书架；标题/备注/标签/地点/人物/编辑状态</td></tr>
         <tr><td><a href="upload.html">批量上传队列 + 进度</a></td><td>多文件队列、弱网分片、重复提示、视频后续处理链路</td></tr>
         <tr><td><a href="people.html">人物相册</a></td><td>人脸聚类结果、命名/合并、未命名人物</td></tr>
         <tr><td><a href="media-detail.html">媒体详情（视频示例）</a></td><td>自适应抽帧时间轴（5–10s + 场景变化补帧）、逐帧人物关联、原/派生文件分离</td></tr>
@@ -38,6 +40,8 @@
         <li>视频自适应抽帧（5–10s 基础间隔，场景变化自动补帧，可高精度重分析），所有出现人物关联到视频</li>
         <li>2核4G 单任务队列，串行处理</li>
         <li>原文件 originals/ 与派生文件 derived/ 分离</li>
+        <li>图书馆书架：CSS 3D + 普通 HTML，无 WebGL；手机优先，提供网格/列表备用模式</li>
+        <li>照片备注：AI 草稿 → 人工确认三态，反哺地点书架与筛选</li>
       </ul>
     </div>
   </div>
